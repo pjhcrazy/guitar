@@ -1,0 +1,76 @@
+/* 弦起：共用工具（儲存、聲音、和弦圖、螢幕常亮、提示訊息） */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dkey(new Date());
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const FC={1:'#ff7a3d',2:'#2f7cf6',3:'#1fa36a',4:'#9a5cf0',T:'#8b8178'};
+const FT={1:'#1b0d05',2:'#fff',3:'#fff',4:'#fff',T:'#fff'};
+const FN={1:'食指',2:'中指',3:'無名指',4:'小指'};
+const PREF=Object.assign({lefty:false,stand:false,auto:true,crawlBpm:60,durs:SEGS.map(s=>s.min),caBpm:60,caEvery:4,strumBpm:60,demo:true},store.get('gq-pref',{}));
+const savePref=()=>store.set('gq-pref',PREF);
+
+/* ---------- 聲音 ---------- */
+let AC=null;
+const ctx=()=>{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)()}if(AC.state==='suspended')AC.resume();return AC};
+const OPEN=[40,45,50,55,59,64];
+const mf=m=>440*2**((m-69)/12);
+function pluck(freq,t,dur=2,vol=.35){
+  const c=ctx(),sr=c.sampleRate,N=Math.max(2,Math.round(sr/freq)),len=Math.floor(sr*dur);
+  const b=c.createBuffer(1,len,sr),d=b.getChannelData(0);
+  for(let i=0;i<N;i++)d[i]=Math.random()*2-1;
+  for(let i=N;i<len;i++)d[i]=.4985*(d[i-N]+d[i-N+1]);
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=vol;
+  s.connect(g).connect(c.destination);s.start(t);return s;
+}
+/* 下刷：粗到細；上刷：細到粗、只刷高音 4 條 */
+function strum(fr,t0,vol=.22,out,up){const c=ctx();let t=t0??c.currentTime+.02;
+  const idx=up?[5,4,3,2]:[0,1,2,3,4,5];
+  idx.forEach(i=>{const f=fr[i];if(f>=0){const s=pluck(mf(OPEN[i]+f),t,up?1.4:2.2,up?vol*.75:vol);if(out)out.push(s);t+=up?.022:.03}})}
+function click(t,acc,vol=.6){const c=ctx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1600:1000;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.07)}
+function chime(){const c=ctx(),t=c.currentTime+.02;[[880,0],[1320,.18]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d+.6);o.connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+.65)})}
+
+/* ---------- 和弦圖（左撇子模式會左右翻轉） ---------- */
+function chordSVG(name){
+  const c=CH[name],fr=c.f,pos=fr.filter(x=>x>0),maxF=Math.max(4,...pos),L=PREF.lefty;
+  const X=i=>22+(L?5-i:i)*17,Y=f=>34+f*22;let s=`<svg viewBox="0 0 129 ${Y(maxF)+10}" role="img" aria-label="${esc(name)} 和弦圖">`;
+  s+=`<line x1="22" y1="34" x2="107" y2="34" stroke="currentColor" stroke-width="5"/>`;
+  for(let f=1;f<=maxF;f++)s+=`<line x1="22" y1="${Y(f)}" x2="107" y2="${Y(f)}" stroke="currentColor" stroke-opacity=".35"/>`;
+  for(let i=0;i<6;i++)s+=`<line x1="${X(i)}" y1="34" x2="${X(i)}" y2="${Y(maxF)}" stroke="currentColor" stroke-opacity=".6"/>`;
+  if(c.barre)s+=`<rect x="15" y="${Y(c.barre)-18}" width="99" height="14" rx="7" fill="${FC[1]}"/><text x="${L?107:22}" y="${Y(c.barre)-7.5}" font-size="10" font-weight="700" text-anchor="middle" fill="${FT[1]}">1</text>`;
+  fr.forEach((f,i)=>{
+    if(f<0)s+=`<text x="${X(i)}" y="24" font-size="13" text-anchor="middle" fill="currentColor">×</text>`;
+    else if(f===0)s+=`<circle cx="${X(i)}" cy="19" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+    else if(!(c.barre&&f===c.barre))s+=`<circle cx="${X(i)}" cy="${Y(f)-11}" r="7.5" fill="${FC[c.g[i]]}"/><text x="${X(i)}" y="${Y(f)-7.5}" font-size="10" font-weight="700" text-anchor="middle" fill="${FT[c.g[i]]}">${c.g[i]}</text>`;
+  });
+  return s+'</svg>';
+}
+function chordSteps(name){
+  const c=CH[name],out=[];
+  if(c.barre)out.push([1,`食指平放，橫按第 ${c.barre} 格的所有弦`]);
+  c.f.map((f,i)=>({f,i,g:c.g[i]})).filter(o=>o.f>0&&!(c.barre&&o.f===c.barre)).sort((a,b)=>a.g-b.g).forEach(o=>out.push([o.g,`${FN[o.g]}按第 ${6-o.i} 弦第 ${o.f} 格`]));
+  const op=c.f.map((f,i)=>f===0?6-i:0).filter(Boolean),mu=c.f.map((f,i)=>f<0?6-i:0).filter(Boolean);
+  if(op.length)out.push(['○',`第 ${op.join('、')} 弦彈空弦，手指不要碰到`]);
+  if(mu.length)out.push(['×',`第 ${mu.join('、')} 弦不彈`]);
+  out.push(['T','拇指放在琴頸後面中間，大約在中指的正後方']);
+  return out;
+}
+const legendHTML=()=>[1,2,3,4].map(k=>`<span><i style="background:${FC[k]}"></i>${k} ${FN[k]}</span>`).join('')+`<span><i style="background:${FC.T}"></i>拇指</span>`;
+
+/* ---------- 螢幕常亮（練習中不讓手機螢幕變暗） ---------- */
+const Wake={lock:null,why:new Set(),
+  async add(r){this.why.add(r);if(this.lock||!('wakeLock' in navigator))return;try{this.lock=await navigator.wakeLock.request('screen');this.lock.addEventListener('release',()=>{this.lock=null})}catch(e){}},
+  remove(r){this.why.delete(r);if(!this.why.size&&this.lock){this.lock.release().catch(()=>{});this.lock=null}}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Wake.why.size&&!Wake.lock){const r=[...Wake.why][0];Wake.why.delete(r);Wake.add(r)}});
+
+/* ---------- 提示訊息 ---------- */
+let toastT=null;
+function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ---------- 所有會出聲的東西一次只開一個 ---------- */
+const Audio1={stoppers:{},reg(k,fn){this.stoppers[k]=fn},stopAll(except){Object.entries(this.stoppers).forEach(([k,fn])=>{if(k!==except)fn()})}};
+
+/* ---------- 練習時間紀錄 ---------- */
+let LOG=store.get('gq-log',{});
+function addMin(m){if(!(m>0))return;const k=today();LOG[k]=(LOG[k]||0)+m;store.set('gq-log',LOG);if(window.renderLog)renderLog()}
