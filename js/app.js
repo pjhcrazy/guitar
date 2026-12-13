@@ -166,7 +166,7 @@ function route(keep){const r=curRoute();
   if(r==='practice'&&!Sess.on&&lastRoute!=='practice')renderSessIdle();
   if(r==='progress'){renderProgress();renderRecs()}
   if(r==='home'){$('#sugHome').innerHTML=sugHTML();const L0=LS[curLesson()];use3D('stageHome','hero',L0.chord||'Em')}
-  else if(r==='guitar'){if(use3D('stageStudio',G3.view||'close',G3.chord,{left:$('#tLeft').checked,right:$('#tRight').checked,labels:$('#tLabels').checked}))renderStudio();else renderStudio()}
+  else if(r==='guitar'){if(use3D('stageStudio',(!G3.view||G3.view==='hero')?'close':G3.view,G3.chord,{left:$('#tLeft').checked,right:$('#tRight').checked,labels:$('#tLabels').checked}))renderStudio();else renderStudio()}
   else if(G3.ok){const h=document.getElementById(G3.host()||'');if(!h||h.hidden||!h.closest('.view.on'))G3.stop()}
   lastRoute=r;if(keep!==true)window.scrollTo(0,0)}
 addEventListener('hashchange',()=>route());
