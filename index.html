@@ -117,8 +117,9 @@
         <select id="mBeats" aria-label="拍號"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="6">6/8</option></select><button id="mTap" type="button">Tap 打拍</button></div>
       <p class="hint">BPM 是每分鐘幾拍。從 60 開始，能穩定彈 8 小節再加 5。</p>
     </div>
-    <div class="card trw"><h3>跟拍換和弦</h3><p class="hint" style="margin-top:0">節拍器打拍子，每幾拍換一次和弦。快換的前一拍，「下一個」會變色提醒，3D 吉他也會先換好手指位置。不用按任何按鈕，專心彈就好。</p><div id="caTools"></div></div>
-    <div class="card trw"><h3>刷法練習器</h3><p class="hint" style="margin-top:0">箭頭跟著節拍一格一格亮起。↓ 下刷、↑ 上刷、「低」只彈最粗的那條弦。</p><div id="strumTools"></div></div>
+    <div class="card trw" id="rhyCard"><h3>節奏準度測試</h3><p class="hint" style="margin-top:0">跟著節拍器每拍刷一下，網站用麥克風抓你刷弦的時間，告訴你每一拍快了還是慢了幾毫秒。需要麥克風。</p><div id="rhyTools"></div></div>
+    <div class="card trw" id="caCard"><h3>跟拍換和弦</h3><p class="hint" style="margin-top:0">節拍器打拍子，每幾拍換一次和弦。快換的前一拍，「下一個」會變色提醒，3D 吉他也會先換好手指位置。不用按任何按鈕，專心彈就好。</p><div id="caTools"></div></div>
+    <div class="card trw" id="strumCard"><h3>刷法練習器</h3><p class="hint" style="margin-top:0">箭頭跟著節拍一格一格亮起。↓ 下刷、↑ 上刷、「低」只彈最粗的那條弦。</p><div id="strumTools"></div></div>
     <div class="card trw" id="testCard">
       <h3>一分鐘自我測驗</h3>
       <p class="hint" style="margin-top:0">60 秒內在兩個和弦之間來回換，每換到一次按「換到了」或空白鍵。30 次以上就算熟了。成績會用來產生「今天建議加強」。</p>
@@ -204,6 +205,7 @@
 <script src="js/practice.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/check.js"></script>
+<script src="js/rhythm.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

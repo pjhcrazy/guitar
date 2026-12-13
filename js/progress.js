@@ -17,18 +17,20 @@ function initLogTimer(){
 function suggestions(){const out=[],cur=curLesson(),LST=store.get('gq-lstart',{});
   Object.entries(trBest).filter(([k,v])=>v<30).sort((a,b)=>a[1]-b[1]).slice(0,2).forEach(([k,v])=>out.push({t:`${k} 一分鐘最佳只有 ${v} 次（目標 30），今天用「跟拍換和弦」慢速多練幾輪。`,act:'ca',seq:k.split(' ↔ ')}));
   Object.entries(CAH).forEach(([k,a])=>{const l=a[a.length-1];if(l&&l.every>=8&&a.length>=3)out.push({t:`${k} 你已經在每 8 拍換的設定練了 ${a.length} 次，可以試試每 4 拍換。`,act:'ca',seq:k.split(' → ')})});
+  const lr=RHY[RHY.length-1];if(lr&&(lr.mean>60||lr.miss))out.push({t:`上次節奏測試平均誤差 ${lr.mean} 毫秒${lr.miss?`、漏了 ${lr.miss} 拍`:''}。先降到 ${Math.max(40,lr.bpm-10)} BPM 練穩，再慢慢加回來。`,act:'rhy'});
   if(LST[cur]){const days=Math.round((new Date(today())-new Date(LST[cur]))/864e5);if(days>=6)out.push({t:`第 ${cur+1} 課已經練了 ${days} 天。卡關很正常：試試把練習曲調到 50% 慢速，或回頭複習上一課。`,act:'learn'})}
   if(!LOG[today()]&&streak()===0)out.push({t:'今天還沒練。就算只有 5 分鐘也好，先從「今日練習」開始。',act:'practice'});
   if(!out.length)out.push({t:Object.keys(trBest).length?'目前沒有明顯的弱點，照「今日練習」繼續就好。':'做一次「一分鐘自我測驗」，就能找出要加強的和弦組合。',act:Object.keys(trBest).length?'practice':'test'});
   return out.slice(0,3)}
-function sugHTML(){return suggestions().map((s,i)=>`<div><span>${esc(s.t)}</span><button type="button" data-sug="${i}">${{ca:'去練',learn:'看課程',practice:'開始練習',test:'去測驗'}[s.act]}</button></div>`).join('')}
+function sugHTML(){return suggestions().map((s,i)=>`<div><span>${esc(s.t)}</span><button type="button" data-sug="${i}">${{ca:'去練',learn:'看課程',practice:'開始練習',test:'去測驗',rhy:'去測試'}[s.act]}</button></div>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;const s=suggestions()[+b.dataset.sug];
   if(s.act==='ca'){location.hash='tools';setTimeout(()=>{toolsCA=mountChangeAlong($('#caTools'),{seq:s.seq});$('#caTools').scrollIntoView()},50)}
-  else if(s.act==='test'){location.hash='tools';setTimeout(()=>$('#testCard').scrollIntoView(),50)}else location.hash=s.act});
+  else if(s.act==='test'){location.hash='tools';setTimeout(()=>$('#testCard').scrollIntoView(),50)}
+  else if(s.act==='rhy'){location.hash='tools';setTimeout(()=>$('#rhyCard').scrollIntoView(),50)}else location.hash=s.act});
 
 function renderProgress(){
   $('#sugProg').innerHTML=sugHTML();if($('#sugHome'))$('#sugHome').innerHTML=sugHTML();
-  const rows=[...Object.entries(TRH).map(([k,a])=>[k+'（一分鐘）',a.map(x=>x.n),30]),...Object.entries(CAH).map(([k,a])=>[k+'（跟拍）',a.map(x=>x.bpm),Math.max(...a.map(x=>x.bpm))])];
+  const rows=[...Object.entries(TRH).map(([k,a])=>[k+'（一分鐘）',a.map(x=>x.n),30]),...Object.entries(CAH).map(([k,a])=>[k+'（跟拍）',a.map(x=>x.bpm),Math.max(...a.map(x=>x.bpm))]),...(RHY.length?[['節奏誤差（毫秒）',RHY.map(x=>x.mean),150]]:[])];
   $('#pairHist').innerHTML=rows.length?rows.map(([k,v,mx])=>{const m=Math.max(mx,...v);return `<div><span>${esc(k)}</span><span class="sp">${v.slice(-14).map(x=>`<i style="height:${x/m*100}%" title="${x}"></i>`).join('')}</span><b>${v[v.length-1]}</b></div>`}).join(''):'<p class="hint">做過一分鐘自我測驗或跟拍換和弦之後，這裡會畫出每組和弦的進步。一分鐘測驗顯示次數，跟拍顯示 BPM。</p>';
 }
 
@@ -57,7 +59,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rdel
   delArm=null;await RecDB.del(id);renderRecs()});
 
 /* ---------- 備份與匯入 ---------- */
-const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs'];
+const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned'];
 function backupText(){const o={app:'xianqi',v:3,date:today()};BK.forEach(k=>o[k]=store.get(k,null));return JSON.stringify(o)}
 function initBackup(){
   $('#bkDown').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='xianqi-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('已下載備份檔（如果沒反應，請用「複製備份文字」）')}catch(e){toast('無法下載，請用「複製備份文字」')}});

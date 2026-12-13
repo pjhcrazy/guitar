@@ -36,14 +36,26 @@ function renderGuide(){
       <div class="lb"><p class="why">${l.why}</p>${l.fig?`<figure class="fig">${FIG[l.fig]()}</figure>`:''}
       <div><h4>怎麼做</h4><ol>${l.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>
       ${l.err.length?`<div><h4>新手常犯的錯</h4><ul class="err">${l.err.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
-      <div class="pass"><b>過關標準：</b>${l.pass}</div>
-      <div class="row">${lessonBtn3d(l,i)}${l.tool?`<button type="button" data-go="${TOOL[l.tool][0]}">${TOOL[l.tool][1]}</button>`:''}${l.song?`<button type="button" data-song="${l.song}">練習曲：${SONGS.find(x=>x.id===l.song).t}</button>`:''}<label><input type="checkbox" data-done="${i}" ${d?'checked':''}>我過關了</label></div></div></details>`}).join('')+'</div>'}).join('');
+      <div class="pass"><b>過關標準：</b>${l.pass}</div>${autoHTML(i)}
+      <div class="row">${lessonBtn3d(l,i)}${l.tool?`<button type="button" data-go="${TOOL[l.tool][0]}" data-scroll="${l.tool}">${TOOL[l.tool][1]}</button>`:''}${l.song?`<button type="button" data-song="${l.song}">練習曲：${SONGS.find(x=>x.id===l.song).t}</button>`:''}<label><input type="checkbox" data-done="${i}" ${d?'checked':''}>我過關了</label></div></div></details>`}).join('')+'</div>'}).join('');
   const pct=done.length/LS.length*100;$('#miniBar').style.width=pct+'%';$('#miniTxt').textContent=done.length+' / '+LS.length+' 課';$('#stDone').textContent=done.length+' / '+LS.length;
   const L0=LS[cur];$('#tdTag').textContent=done.length===LS.length?'全部完成！複習一下':'目前進度 · 第 '+(cur+1)+' 課 · '+ST[L0.s][0];$('#tdTitle').textContent=L0.t;$('#tdWhy').textContent=L0.why;
   $('#td3d').style.display=(L0.g3||L0.chord)?'':'none';$('#td3d').textContent=L0.g3?L0.g3t:'在 3D 吉他上看 '+L0.chord;
   $('#homeChip').textContent=L0.chord?'第 '+(cur+1)+' 課 · '+L0.chord+' 和弦':'3D 吉他';
 }
 function l3(i){const l=LS[i];open3D(l.g3||{chord:l.chord,view:'close'})}
+
+/* ---------- 自動過關 ---------- */
+function autoOk(i){const a=AUTO[i];if(!a)return false;
+  if(a.k==='tune')return !!store.get('gq-tuned',null);
+  if(a.k==='check')return a.chords.every(c=>CKP[c]);
+  if(a.k==='rhythm')return RHY.some(r=>r.bpm>=a.bpm&&r.mean<=a.ms&&r.miss===0);
+  if(a.k==='ca')return a.labels.some(l=>(CAH[l]||[]).some(x=>x.mic&&x.streak>=a.n&&x.every<=a.every&&x.bpm>=a.bpm));return false}
+function autoEval(){let got=[];Object.keys(AUTO).forEach(k=>{const i=+k;if(!done.includes(i)&&autoOk(i)){done.push(i);got.push(i)}});
+  if(got.length){store.set('gq-done2',done);renderGuide();toast(`第 ${got.map(i=>i+1).join('、')} 課自動過關！`);chime()}}
+function autoHTML(i){const a=AUTO[i];if(!a)return '';const ok=autoOk(i);
+  const btn=a.k==='check'?a.chords.map(c=>`<button type="button" data-ckl="${esc(c)}">逐弦檢查 ${esc(c)}</button>`).join(''):`<button type="button" data-go="${a.go}" data-scroll="${a.k}">去測試</button>`;
+  return `<div class="auto ${ok?'ok':''}"><span><b>${ok?'✓ 已達成自動過關條件':'自動過關條件'}</b>　${esc(a.t)}${a.k==='check'?'　'+a.chords.map(c=>CKP[c]?`<span class="okc">${esc(c)} ✓</span>`:`<span class="hint">${esc(c)} 還沒通過</span>`).join(' '):''}</span><span class="ctrl">${btn}</span></div>`}
 
 /* ---------- 3D 指法面板 ---------- */
 const PICKFLAT=Object.values(PICK).flat();
@@ -147,7 +159,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-l3]')){l3(+b.dataset.l3);return}
   if(b=t.closest('[data-c3]')){open3D({chord:b.dataset.c3,view:'close'});return}
   if(b=t.closest('[data-ckl]')){open3D({chord:b.dataset.ckl,view:'close'});setTimeout(()=>ckStart($('#ckStudio')),500);return}
-  if(b=t.closest('[data-go]')){location.hash=b.dataset.go.slice(1);return}
+  if(b=t.closest('[data-go]')){location.hash=b.dataset.go.slice(1);const sc={rhythm:'rhyCard',ca:'caCard',tune:'tunerCard',tuner:'tunerCard',strum:'strumCard',trainer:'caCard'}[b.dataset.scroll];if(sc)setTimeout(()=>{const el=document.getElementById(sc);if(el)el.scrollIntoView()},80);return}
   if(b=t.closest('[data-stage]')){e.preventDefault();if(location.hash!=='#learn')location.hash='learn';requestAnimationFrame(()=>document.getElementById('stage-'+b.dataset.stage).scrollIntoView());return}
   if(t.closest('[data-tab]')){const c=ctx();[[1,3],[2,2],[3,0],[4,1],[5,0]].forEach((p,k)=>pluck(mf(OPEN[p[0]]+p[1]),c.currentTime+.05+k*.4,2,.35));return}
   if(b=t.closest('[data-song]')){curSong=b.dataset.song;if(location.hash!=='#songs')location.hash='songs';else renderSongs();return}
@@ -184,5 +196,5 @@ $('#td3d').addEventListener('click',()=>l3(curLesson()));
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b){lv=b.dataset.lv;renderChords()}});
 document.documentElement.classList.toggle('stand',PREF.stand);
 $('#tunerCard').insertAdjacentHTML('beforeend',tunerHTML());
-initStudio();initMetroTool();initTest();initLogTimer();initPrefs();renderHelp();renderAll();renderLog();route(true);
+initStudio();initMetroTool();initTest();mountRhythm($('#rhyTools'));initLogTimer();initPrefs();renderHelp();renderAll();renderLog();route(true);autoEval();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}

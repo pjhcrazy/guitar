@@ -291,3 +291,13 @@ textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,Menlo,monospace;b
 .edf input,.edf select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);color:var(--ink)}
 #edTx{min-height:220px;font-size:15px;margin-bottom:10px}
 code{font-size:.92em;background:var(--bg);padding:1px 5px;border-radius:5px}
+/* v6：麥克風功能 */
+.tnDone b{display:inline-block;min-width:28px;padding:2px 6px;border-radius:6px;background:var(--bg);color:var(--mut)}.tnDone b.ok{background:var(--ok);color:#fff}
+.ca-res{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:14px}
+.ca-res>span{margin-right:8px}.ca-res i{font-style:normal;padding:3px 8px;border-radius:8px;font-weight:700}
+.ca-res i.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.ca-res i.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.rhy-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.rhy-sum div{background:var(--bg);border-radius:12px;padding:12px;text-align:center}.rhy-sum b{display:block;font-size:34px;font-weight:900;line-height:1}.rhy-sum small{color:var(--mut);font-size:13px}
+svg.rhy{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px;margin:8px 0}
+.auto{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border-left:4px solid var(--f2);border-radius:6px;padding:10px 14px;font-size:15px}
+.auto.ok{border-left-color:var(--ok)}.auto.ok b{color:var(--ok)}.auto .okc{color:var(--ok);font-weight:700}

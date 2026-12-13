@@ -14,7 +14,10 @@ async function ckStart(box){
   Object.assign(Check,{on:true,chord:G3.chord,i:0,res:[],st:'arm',base:.01,buf:new Float32Array(2048)});
   if(G3.ok){G3.mark();G3.mark(0,'now');if(G3.view!=='close')G3.go('close')}
   ckRender();Wake.add('check');ckLoop()}
-function ckStop(){Check.on=false;Wake.remove('check');ckRender()}
+let CKP=store.get('gq-ckpass',{});
+function ckStop(){Check.on=false;Wake.remove('check');
+  if(Check.i>=6&&Check.res.length===6&&Check.res.every(r=>r&&r.ok)){CKP[Check.chord]=today();store.set('gq-ckpass',CKP);if(window.autoEval)autoEval()}
+  ckRender()}
 function ckNext(){Check.i++;Check.st='cool';Check.tEval=performance.now();if(Check.i>=6){ckStop();return}if(G3.ok)G3.mark(Check.i,'now',true);ckRender()}
 function ckLoop(){if(!Check.on)return;requestAnimationFrame(ckLoop);
   if(G3.chord!==Check.chord){ckStop();return}

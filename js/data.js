@@ -20,7 +20,7 @@ const CH={
 };
 const PICK={'入門':['Em','Am','C','G','D','E','A','Dm','Fmaj7'],'七和弦':['G7','C7','E7','A7','D7','B7'],'進階':['F 簡易','F 大橫按','Bm','Cadd9'],'更多':['Em7','Am7','Dm7','Cmaj7','Dsus2','Dsus4','Asus2','Asus4','G/B','Bb','F#m','Gm','Cm','C#m']};
 const ST=[['開始之前','第 0 週'],['姿勢與雙手','第 1 週'],['看懂譜','第 2 週'],['第一批和弦','第 2–3 週'],['節奏','第 4 週'],['換和弦','第 5–6 週'],['第一首歌','第 7–8 週'],['之後的路','第 9 週起']];
-const TOOL={tuner:['#tools','打開調音器'],metro:['#tools','打開節拍器'],strum:['#tools','打開刷法練習器'],chords:['#chords','看和弦庫'],trainer:['#tools','開始換和弦練習']};
+const TOOL={tuner:['#tools','打開調音器'],metro:['#tools','打開節拍器'],strum:['#tools','打開刷法練習器'],rhythm:['#tools','節奏準度測試'],chords:['#chords','看和弦庫'],trainer:['#tools','開始換和弦練習']};
 const LS=[
 {s:0,t:'選一把吉他和配件',why:'一把好按的吉他能讓你少受很多挫折。新手放棄最常見的原因之一，就是琴太難按。',
  steps:['先選「民謠吉他」（鋼弦木吉他）：最通用，彈唱流行歌都適合','手比較小或很怕痛，可以考慮古典吉他（尼龍弦比較不痛，但琴頸較寬）','到樂器行請店員幫你檢查「弦距」：弦離指板越低越好按','必備配件：撥片 2～3 片（0.5～0.7mm 中薄）、調音器（本站就有）、備用弦一組','先不用買：移調夾、譜架、音箱'],
@@ -142,3 +142,16 @@ const SEGS=[
 
 /* 自己加歌時，譜上常見的寫法對應到上面哪個和弦（找不到的和弦會先略過） */
 const ALIAS={'F':'F 簡易','FM7':'Fmaj7','Fmaj':'F 簡易','CM7':'Cmaj7','Bbmaj':'Bb','A#':'Bb','Gb':'F#m','Gbm':'F#m','Dbm':'C#m','Bmin':'Bm','Emin':'Em','Amin':'Am','Dmin':'Dm','Esus':'E','Dsus':'Dsus4','Asus':'Asus4','Cadd2':'Cadd9','G6':'G','Em9':'Em7','Am9':'Am7'};
+
+/* 自動過關條件：達成後課程會自動打勾（需要麥克風的功能）
+   tune：調音器把六條弦都調準；check：逐弦檢查全對；rhythm：節奏準度測試；ca：跟拍換和弦開麥克風判斷 */
+const AUTO={
+ 2:{k:'tune',t:'用調音器把六條弦都調準（每條維持半秒）',go:'#tools'},
+ 9:{k:'check',chords:['Em','Am'],t:'逐弦檢查 Em 和 Am 都 6 條全對'},
+ 10:{k:'check',chords:['C'],t:'逐弦檢查 C 和弦 6 條全對'},
+ 11:{k:'check',chords:['G','D'],t:'逐弦檢查 G 和 D 都 6 條全對'},
+ 12:{k:'rhythm',bpm:60,ms:60,t:'節奏準度測試：60 BPM 以上、平均誤差 60 毫秒內、沒有漏拍',go:'#tools'},
+ 13:{k:'rhythm',bpm:70,ms:50,t:'節奏準度測試：70 BPM 以上、平均誤差 50 毫秒內、沒有漏拍',go:'#tools'},
+ 14:{k:'ca',labels:['G → C','G → C → D'],n:8,every:4,bpm:60,t:'跟拍換和弦（開麥克風判斷）G → C 或 G → C → D，每 4 拍換、60 BPM 以上，連續換對 8 次',go:'#tools'},
+ 15:{k:'ca',labels:['C → G → Am → Fmaj7','C → G → Am → F 簡易'],n:8,every:4,bpm:60,t:'跟拍換和弦（開麥克風判斷）C → G → Am → F，每 4 拍換、60 BPM 以上，連續換對 8 次',go:'#tools'}
+};
