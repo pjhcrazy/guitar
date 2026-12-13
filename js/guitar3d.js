@@ -111,7 +111,7 @@ function initG3(){
     leftG.visible=G3.left&&!!Lo.c}
   function buildLeft(animate){
     const nl=layoutFor(G3.chord);
-    anchors=new Set();if(curL&&curL.c&&nl.c)nl.fingers.forEach((f,k)=>{if(f.key&&f.key===curL.fingers[k].key)anchors.add(f.j)});
+    anchors=new Set();if(animate&&curL&&curL.c&&nl.c)nl.fingers.forEach((f,k)=>{if(f.key&&f.key===curL.fingers[k].key)anchors.add(f.j)});
     if(animate&&curL&&curL.c&&nl.c&&G3.active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){leftTw={from:curL,to:nl,t0:performance.now()}}
     else{leftTw=null;drawLeft(nl,true)}
     curL=nl}
@@ -140,7 +140,7 @@ function initG3(){
     switch(name){
       case 'front':r=[V(-33,6,165*far),V(-33,0,0),V(0,1,0)];break;
       case 'player':r=[V(-14,30*far,40*far),V(-14,0,0),V(0,0,1)];break;
-      case 'close':r=[V(hx,15*far,20*far),V(hx,0,1),V(0,0,1)];break;
+      case 'close':{const f2=asp<1?2.5:1;r=[V(hx,15*f2,20*f2),V(hx,0,1),V(0,0,1)];break}
       case 'thumb':r=[V(-4,16,-34*far),V(-6,0,-1),V(0,1,0)];break;
       case 'right':r=[V(-38,34,88*far),V(-50,-2,0),V(0,1,0)];break;
       default:r=[V(8,30,128*far),V(-33,-2,0),V(0,1,0)];
