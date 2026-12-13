@@ -112,7 +112,8 @@ function mountChangeAlong(box,o={}){
 function mountStrum(box,o={}){
   const id='st'+Math.random().toString(36).slice(2,7);
   const st={pat:STRUMS.find(x=>x.id===o.pat)||STRUMS[0],chord:o.chord||'G',bpm:PREF.strumBpm};const subOf=p=>p.p.length/p.beats;
-  box.innerHTML=`<div class="ctrl"><select data-s="pat" aria-label="刷法">${STRUMS.map(p=>`<option value="${p.id}" ${p.id===st.pat.id?'selected':''}>${esc(p.t)}</option>`).join('')}</select>
+  const SL=STRUMS.slice(0,(LEVEL[PREF.level]||LEVEL.basic).strums);if(!SL.includes(st.pat))st.pat=SL[0];
+  box.innerHTML=`<div class="ctrl"><select data-s="pat" aria-label="刷法">${SL.map(p=>`<option value="${p.id}" ${p.id===st.pat.id?'selected':''}>${esc(p.t)}</option>`).join('')}</select>
     <select data-s="ch" aria-label="和弦">${PICK['入門'].concat(PICK['七和弦'],PICK['強力']).map(c=>`<option ${c===st.chord?'selected':''}>${c}</option>`).join('')}</select></div>
    <div class="strum" data-s="cells"></div>
    <p class="hint" data-s="tip" style="margin:0 0 10px"></p>

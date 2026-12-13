@@ -269,3 +269,7 @@ const AUTO={
  35:{k:'scale',id:'penta',t:'音階檢查：A 小調五聲音階 12 個音全對',go:'#guitar'},
  38:{k:'ear',lv:1,n:8,t:'聽音訓練第 2 級連續答對 8 題',go:'#tools'}
 };
+
+/* 兩種難度：入門只顯示第 0～7 階段，進階顯示第 8～13 階段 */
+const LEVEL={basic:{t:'入門',stages:[0,1,2,3,4,5,6,7],chordLv:['入門','七和弦','進階'],pick:['入門','七和弦','進階'],maxSong:18,strums:5},
+ adv:{t:'進階',stages:[8,9,10,11,12,13],chordLv:null,pick:null,maxSong:99,strums:99}};

@@ -7,7 +7,7 @@ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const FC={1:'#ff7a3d',2:'#2f7cf6',3:'#1fa36a',4:'#9a5cf0',T:'#8b8178'};
 const FT={1:'#1b0d05',2:'#fff',3:'#fff',4:'#fff',T:'#fff'};
 const FN={1:'食指',2:'中指',3:'無名指',4:'小指'};
-const PREF=Object.assign({lefty:false,stand:false,auto:true,sens:'mid',goalDays:5,goalMin:15,crawlBpm:60,durs:SEGS.map(s=>s.min),caBpm:60,caEvery:4,strumBpm:60,demo:true},store.get('gq-pref',{}));
+const PREF=Object.assign({level:'basic',lefty:false,stand:false,auto:true,sens:'mid',goalDays:5,goalMin:15,crawlBpm:60,durs:SEGS.map(s=>s.min),caBpm:60,caEvery:4,strumBpm:60,demo:true},store.get('gq-pref',{}));
 const savePref=()=>store.set('gq-pref',PREF);
 
 /* ---------- 聲音 ---------- */

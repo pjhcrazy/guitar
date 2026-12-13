@@ -329,3 +329,9 @@ table.capo .hard{color:var(--bad);font-weight:700}
 .bend .zone{position:absolute;left:68%;width:24%;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 35%,transparent)}
 .bend i{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--acc);border-radius:3px;transition:left .08s}
 .bend-l{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+/* v12：入門／進階切換 */
+html[data-lvl=basic] .adv-only{display:none!important}
+.lvl{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#ffffff12;border-radius:12px;padding:4px;margin:0 6px 14px}
+.lvl button{min-height:38px;border:0;background:transparent;color:#cfc6bd;font-weight:700;font-size:14px;padding:0}
+.lvl button.on{background:var(--acc);color:var(--accink)}
+@media(max-width:900px){.lvl{margin:0 8px 0 0;flex:none;display:flex}.lvl button{min-height:32px;padding:0 10px}}

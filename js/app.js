@@ -21,16 +21,17 @@ A|-3-----------|
 E|-------------|  ← 第 6 弦（最粗）</pre><figcaption>讀法：第 5 弦第 3 格 → 第 4 弦第 2 格 → 第 3 弦空弦 → 第 2 弦第 1 格 → 第 1 弦空弦，就是一個一個彈出來的 C 和弦。</figcaption><div class="row" style="margin-top:10px"><button type="button" data-tab="1">聽這段</button></div>`
 };
 let done=store.get('gq-done2',[]);
-const curLesson=()=>{const i=LS.findIndex((_,k)=>!done.includes(k));return i<0?LS.length-1:i};
+const LVL=()=>LEVEL[PREF.level]||LEVEL.basic,lvIds=()=>LS.map((l,i)=>LVL().stages.includes(l.s)?i:-1).filter(i=>i>=0);
+const curLesson=()=>{const ids=lvIds(),i=ids.find(k=>!done.includes(k));return i===undefined?ids[ids.length-1]:i};
 const openSet=new Set();
 function markLessonStart(){const LST=store.get('gq-lstart',{}),c=curLesson();if(!LST[c]){LST[c]=today();store.set('gq-lstart',LST)}}
-function road(){const cur=curLesson(),cs=LS[cur].s;return ST.map((st,si)=>{const ids=LS.map((l,i)=>l.s===si?i:-1).filter(i=>i>=0),n=ids.filter(i=>done.includes(i)).length;
-  return `<a class="stg ${si===cs&&done.length<LS.length?'cur':''}" href="#learn" data-stage="${si}"><small>第 ${si} 階段 · ${st[1]}</small><b>${st[0]}</b><div class="bar"><i style="width:${n/ids.length*100}%"></i></div></a>`}).join('')}
+function road(){const cur=curLesson(),cs=LS[cur].s,ids0=lvIds(),allDone=ids0.every(i=>done.includes(i));return ST.map((st,si)=>{if(!LVL().stages.includes(si))return '';const ids=LS.map((l,i)=>l.s===si?i:-1).filter(i=>i>=0),n=ids.filter(i=>done.includes(i)).length;
+  return `<a class="stg ${si===cs&&!allDone?'cur':''}" href="#learn" data-stage="${si}"><small>第 ${si} 階段 · ${st[1]}</small><b>${st[0]}</b><div class="bar"><i style="width:${n/ids.length*100}%"></i></div></a>`}).join('')}
 const lessonBtn3d=(l,i)=>l.g3?`<button type="button" data-l3="${i}">${l.g3t}</button>`:l.chord?`<button type="button" data-l3="${i}">在 3D 吉他上看 ${esc(l.chord)}</button><button type="button" data-ckl="${esc(l.chord)}">逐弦檢查 ${esc(l.chord)}</button>`:'';
 function renderGuide(){
   markLessonStart();const cur=curLesson();
   $('#roadHome').innerHTML=road();$('#roadLearn').innerHTML=road();
-  $('#lessonList').innerHTML=ST.map((st,si)=>{const ids=LS.map((l,i)=>l.s===si?i:-1).filter(i=>i>=0),n=ids.filter(i=>done.includes(i)).length;
+  $('#lessonList').innerHTML=(PREF.level==='adv'?'':'')+ST.map((st,si)=>{if(!LVL().stages.includes(si))return '';const ids=LS.map((l,i)=>l.s===si?i:-1).filter(i=>i>=0),n=ids.filter(i=>done.includes(i)).length;
     return `<div class="sblock" id="stage-${si}"><div class="shead"><h3>第 ${si} 階段　${st[0]}</h3><span>${st[1]} · 已完成 ${n} / ${ids.length}</span></div>`+ids.map(i=>{const l=LS[i],d=done.includes(i),isCur=i===cur&&!d;
       return `<details class="ls ${d?'done':''} ${isCur?'cur':''}" id="lesson-${i}" data-i="${i}" ${isCur||openSet.has(i)?'open':''}><summary><span class="num">${d?'✓':i+1}</span><span class="tt">${l.t}</span>${l.chord?`<span class="tag">${esc(l.chord)}</span>`:''}</summary>
       <div class="lb"><p class="why">${l.why}</p>${l.fig?`<figure class="fig">${FIG[l.fig]()}</figure>`:''}
@@ -38,8 +39,9 @@ function renderGuide(){
       ${l.err.length?`<div><h4>新手常犯的錯</h4><ul class="err">${l.err.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
       <div class="pass"><b>過關標準：</b>${l.pass}</div>${autoHTML(i)}
       <div class="row">${lessonBtn3d(l,i)}${l.tool?`<button type="button" data-go="${TOOL[l.tool][0]}" data-scroll="${l.tool}" data-pat="${l.strum||l.pick||''}" data-ch="${esc(l.chord||'')}">${TOOL[l.tool][1]}</button>`:''}${l.song?`<button type="button" data-song="${l.song}">練習曲：${SONGS.find(x=>x.id===l.song).t}</button>`:''}<label><input type="checkbox" data-done="${i}" ${d?'checked':''}>我過關了</label></div></div></details>`}).join('')+'</div>'}).join('');
-  const pct=done.length/LS.length*100;$('#miniBar').style.width=pct+'%';$('#miniTxt').textContent=done.length+' / '+LS.length+' 課';$('#stDone').textContent=done.length+' / '+LS.length;
-  const L0=LS[cur];$('#tdTag').textContent=done.length===LS.length?'全部完成！複習一下':'目前進度 · 第 '+(cur+1)+' 課 · '+ST[L0.s][0];$('#tdTitle').textContent=L0.t;$('#tdWhy').textContent=L0.why;
+  const ids=lvIds(),dn=ids.filter(i=>done.includes(i)).length,pct=dn/ids.length*100,lt=LVL().t;$('#miniBar').style.width=pct+'%';$('#miniTxt').textContent=lt+' '+dn+' / '+ids.length+' 課';$('#stDone').textContent=dn+' / '+ids.length;
+  $$('[data-lvl]').forEach(b=>b.classList.toggle('on',b.dataset.lvl===PREF.level));document.documentElement.dataset.lvl=PREF.level;
+  const L0=LS[cur];$('#tdTag').textContent=dn===ids.length?(PREF.level==='basic'?'入門全部完成！到左邊切換成「進階」繼續':'進階全部完成！複習一下'):lt+'模式 · 第 '+(cur+1)+' 課 · '+ST[L0.s][0];$('#tdTitle').textContent=L0.t;$('#tdWhy').textContent=L0.why;
   $('#td3d').style.display=(L0.g3||L0.chord)?'':'none';$('#td3d').textContent=L0.g3?L0.g3t:'在 3D 吉他上看 '+L0.chord;
   $('#homeChip').textContent=L0.chord?'第 '+(cur+1)+' 課 · '+L0.chord+' 和弦':'3D 吉他';
 }
@@ -96,9 +98,10 @@ function renderStudio(){
   $('#gSteps').innerHTML=n?chordSteps(n).map(([k,t])=>`<li><i style="background:${FC[k]||'#8b8178'};color:${FT[k]||'#fff'}">${k}</i><span>${t}</span></li>`).join(''):'<li><span>沒有按任何弦。點琴弦聽聽看六條空弦的聲音。</span></li>';
   renderTrans();ckIdle();}
   const n=G3.chord;
-  $('#gPicker').innerHTML=Object.entries(PICK).map(([g,a])=>`<h4>${g}</h4>`+a.map(c=>`<button type="button" class="${c===n&&!tk&&!ov?'on':''}" data-g3="${esc(c)}">${esc(c.replace(' 簡易','簡').replace(' 大橫按','橫'))}</button>`).join('')).join('')
-   +'<h4>左手技巧</h4>'+Object.keys(TECH).map(k=>`<button type="button" class="${k===tk?'on':''}" data-tk="${k}">${esc(TECH[k].t.replace(/（.*）/,''))}</button>`).join('')
-   +'<h4>音階與音名</h4>'+Object.keys(SCALES).map(k=>`<button type="button" class="${k===ov?'on':''}" data-ov="${k}">${{names:'音名',cmaj:'C 大調',penta:'五聲音階'}[k]}</button>`).join('');
+  const adv=PREF.level==='adv';
+  $('#gPicker').innerHTML=Object.entries(PICK).filter(([g])=>!LVL().pick||LVL().pick.includes(g)).map(([g,a])=>`<h4>${g}</h4>`+a.map(c=>`<button type="button" class="${c===n&&!tk&&!ov?'on':''}" data-g3="${esc(c)}">${esc(c.replace(' 簡易','簡').replace(' 大橫按','橫'))}</button>`).join('')).join('')
+   +(!adv?'':'<h4>左手技巧</h4>'+Object.keys(TECH).map(k=>`<button type="button" class="${k===tk?'on':''}" data-tk="${k}">${esc(TECH[k].t.replace(/（.*）/,''))}</button>`).join('')
+   +'<h4>音階與音名</h4>'+Object.keys(SCALES).map(k=>`<button type="button" class="${k===ov?'on':''}" data-ov="${k}">${{names:'音名',cmaj:'C 大調',penta:'五聲音階'}[k]}</button>`).join(''));
 }
 function setChord3(n,sound){if(swapT){clearInterval(swapT);swapT=null;G3.chord=swapB}if(studioMode.tech||studioMode.ov){studioMode={};if(G3.ok){G3.tech(null);G3.overlay(null)}}if(G3.chord&&G3.chord!==n)prevChord=G3.chord;G3.chord=n;if(G3.ok&&G3.host()==='stageStudio'){G3.setChord(n);if(['close','player'].includes(G3.view))G3.go(G3.view)}renderStudio();if(sound&&n)strum3()}
 function strum3(){const fr=G3.chord?CH[G3.chord].f:[0,0,0,0,0,0];strum(fr);if(G3.ok)G3.strumVis(fr)}
@@ -119,8 +122,8 @@ function initStudio(){
 
 /* ---------- 和弦庫、問題、名詞、首頁菜單 ---------- */
 const LV=['全部','入門','七和弦','進階','強力','更多'];let lv='全部';
-function renderChords(){$('#filt').innerHTML=LV.map(v=>`<button type="button" class="${v===lv?'on':''}" data-lv="${v}">${v}</button>`).join('');
-  $('#chordGrid').innerHTML=Object.keys(CH).filter(k=>lv==='全部'||CH[k].lv===lv).map(k=>`<div class="ch">${chordSVG(k)}<b>${esc(k)}</b><div class="ctrl"><button type="button" data-play="${esc(k)}">聽</button><button type="button" data-c3="${esc(k)}">3D 看手</button></div></div>`).join('')}
+function renderChords(){const okLv=LVL().chordLv;if(okLv&&lv!=='全部'&&!okLv.includes(lv))lv='全部';$('#filt').innerHTML=LV.filter(v=>v==='全部'||!okLv||okLv.includes(v)).map(v=>`<button type="button" class="${v===lv?'on':''}" data-lv="${v}">${v}</button>`).join('');
+  $('#chordGrid').innerHTML=Object.keys(CH).filter(k=>(!okLv||okLv.includes(CH[k].lv))&&(lv==='全部'||CH[k].lv===lv)).map(k=>`<div class="ch">${chordSVG(k)}<b>${esc(k)}</b><div class="ctrl"><button type="button" data-play="${esc(k)}">聽</button><button type="button" data-c3="${esc(k)}">3D 看手</button></div></div>`).join('')}
 function renderMenu(){const segs=SEGS.map((g,k)=>Object.assign({},g,{min:PREF.durs[k]??g.min})).filter(g=>g.min>0),cols=['#8b8178','#4a3b31','#ff7a3d','#2f7cf6','#1fa36a'];
   $('#menuBar').innerHTML=segs.map(g=>{const c=cols[SEGS.findIndex(x=>x.k===g.k)];return `<div style="flex:${g.min};background:${c};${c==='#ff7a3d'?'color:#1b0d05':''}">${g.min} 分</div>`}).join('');
   $('#menuList').innerHTML=segs.map(g=>`<div><i style="background:${cols[SEGS.findIndex(x=>x.k===g.k)]}"></i><b>${esc(g.t)}</b><small>${g.min} 分鐘 · ${esc(g.d)}</small></div>`).join('')}
@@ -209,8 +212,14 @@ addEventListener('hashchange',()=>route());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G3.ok)G3.stop();else if(!document.hidden&&['home','guitar'].includes(curRoute()))route(true)});
 
 /* ---------- 啟動 ---------- */
+function setLevel(v){if(PREF.level===v)return;PREF.level=v;savePref();if(v==='basic'&&(studioMode.tech||studioMode.ov)){studioMode={};if(G3.ok){G3.tech(null);G3.overlay(null)}}
+  renderAll();if(curRoute()==='practice'&&!Sess.on)renderSessIdle();route(true);
+  const left=lvIds().filter(i=>!done.includes(i)).length,bl=LS.map((l,i)=>LEVEL.basic.stages.includes(l.s)?i:-1).filter(i=>i>=0&&!done.includes(i)).length;
+  toast(v==='adv'?(bl?`已切換到進階。入門還有 ${bl} 課沒完成，隨時可以切回來`:'已切換到進階模式'):'已切換到入門模式')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lvl]');if(b)setLevel(b.dataset.lvl)});
 function renderAll(){renderGuide();renderChords();renderStudio();renderMenu();if(window.rerenderTestPair)rerenderTestPair();
   if(curRoute()==='songs')renderSongs();
+  renderSongs();
   toolsCA=mountChangeAlong($('#caTools'),{seq:LS[curLesson()].seq||['G','C']});toolsStrum=mountStrum($('#strumTools'))}
 $('#lessonList').addEventListener('toggle',e=>{const i=+e.target.dataset.i;if(e.target.open)openSet.add(i);else openSet.delete(i)},true);
 $('#lessonList').addEventListener('change',e=>{if(e.target.dataset.done===undefined)return;const i=+e.target.dataset.done;

@@ -78,7 +78,8 @@ function mountSong(box,id,o={}){
 }
 function renderSongs(){
   const btn=s=>`<button type="button" class="${s.id===curSong?'on':''}" data-song="${esc(s.id)}"><b>${esc(s.t)}</b><small>${s.lesson?`${esc(s.en)} · 學完第 ${s.lesson} 課`:`自己加的歌 · ${s.bars.length} 小節`}</small></button>`;
-  $('#songList').innerHTML=`<h4 class="hint" style="margin:0">公有領域練習曲</h4>${SONGS.map(btn).join('')}<h4 class="hint" style="margin:10px 0 0">我的歌</h4>${MYS.map(btn).join('')||'<p class="hint" style="margin:0">還沒有。把喜歡的歌的吉他譜貼進來，就能用伴奏、循環和 3D 練。</p>'}<button type="button" class="pri" data-myadd="1">＋ 加入自己的歌</button>`;
+  const lvS=SONGS.filter(s=>s.lesson<=(LEVEL[PREF.level]||LEVEL.basic).maxSong);if(!lvS.concat(MYS).some(x=>x.id===curSong))curSong=lvS[0].id;
+  $('#songList').innerHTML=`<h4 class="hint" style="margin:0">公有領域練習曲</h4>${lvS.map(btn).join('')}<h4 class="hint" style="margin:10px 0 0">我的歌</h4>${MYS.map(btn).join('')||'<p class="hint" style="margin:0">還沒有。把喜歡的歌的吉他譜貼進來，就能用伴奏、循環和 3D 練。</p>'}<button type="button" class="pri" data-myadd="1">＋ 加入自己的歌</button>`;
   if(!allSongs().some(x=>x.id===curSong))curSong=SONGS[0].id;
   mountSong($('#songPanel'),curSong);
 }
