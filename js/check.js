@@ -23,7 +23,7 @@ function ckLoop(){if(!Check.on)return;requestAnimationFrame(ckLoop);
   if(G3.chord!==Check.chord){ckStop();return}
   const an=Tuner.an;an.getFloatTimeDomainData(Check.buf);let r=0;for(const x of Check.buf)r+=x*x;r=Math.sqrt(r/Check.buf.length);const now=performance.now();
   if(Check.st==='cool'){if(now-Check.tEval>700&&r<Math.max(.02,Check.base*2.5))Check.st='arm';return}
-  if(Check.st==='arm'){if(r<.05)Check.base=Check.base*.95+r*.05;if(r>Math.max(.03,Check.base*4)){Check.st='rec';Check.t0=now;Check.frames=[]}return}
+  if(Check.st==='arm'){if(r<.05)Check.base=Check.base*.95+r*.05;if(r>Math.max(.03*SENS(),Check.base*4)){Check.st='rec';Check.t0=now;Check.frames=[]}return}
   const t=now-Check.t0;Check.frames.push({t,r,f:t>70&&t<450?yin(Check.buf,ctx().sampleRate):-1});
   if(t>650)ckEval()}
 function ckEval(){const i=Check.i,F=Check.frames,f=CH[Check.chord].f[i];

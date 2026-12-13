@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -39,8 +39,9 @@
       <h1 id="tdTitle">選一把吉他和配件</h1>
       <p id="tdWhy"></p>
       <div class="ctrl"><a href="#practice"><button class="pri" type="button" tabindex="-1" style="min-height:52px;font-size:17px">開始今日練習</button></a><button type="button" id="tdGo">看這一課</button><button type="button" id="td3d">在 3D 吉他上看</button></div>
+      <div class="week" id="weekGoal"></div>
       <div class="stats">
-        <div><strong id="stDone">0 / 18</strong>完成課程</div>
+        <div><strong id="stDone">0 / 40</strong>完成課程</div>
         <div><strong id="stToday">0 分</strong>今天練習</div>
         <div><strong id="stStreak">0 天</strong>連續練習</div>
       </div>
@@ -54,7 +55,7 @@
     <div class="card"><h3>今天建議加強</h3><div class="sug" id="sugHome"></div></div>
     <div class="card"><h3>每天 15 分鐘練習菜單</h3><div class="menu" id="menuBar"></div><div class="mlist" id="menuList"></div></div>
   </div>
-  <div class="card" style="margin-top:22px"><h3>你的學習路線</h3><p class="hint" style="margin:0 0 12px">8 個階段，大約 8 週。點一個階段直接跳過去。</p><div class="road" id="roadHome"></div></div>
+  <div class="card" style="margin-top:22px"><h3>你的學習路線</h3><p class="hint" style="margin:0 0 12px">入門 8 個階段（約 8 週）＋進階 6 個階段。點一個階段直接跳過去。</p><div class="road" id="roadHome"></div></div>
 </section>
 
 <section class="view" id="v-practice">
@@ -82,13 +83,13 @@
         <label><input type="checkbox" id="tLabels">部位名稱</label>
       </div>
       <div class="picker" id="gPicker"></div>
-      <div><h3 style="margin:6px 0 4px">逐弦檢查</h3><p class="hint" style="margin:0 0 8px">按好和弦後，從第 6 弦開始一條一條撥。網站會聽每條弦有沒有響對，有問題的弦在 3D 上變紅色。需要麥克風。</p><div class="ckbox" id="ckStudio"></div></div>
+      <div id="ckWrap"><h3 style="margin:6px 0 4px">逐弦檢查</h3><p class="hint" style="margin:0 0 8px">按好和弦後，從第 6 弦開始一條一條撥。網站會聽每條弦有沒有響對，有問題的弦在 3D 上變紅色。需要麥克風。</p><div class="ckbox" id="ckStudio"></div></div>
     </div>
   </div>
 </section>
 
 <section class="view" id="v-learn">
-  <div class="vh"><div><h1>學習路線</h1><p>每一課都有「為什麼要學」「怎麼做」「新手常犯的錯」和「過關標準」。達到過關標準再打勾，每課練 2～4 天很正常。</p></div></div>
+  <div class="vh"><div><h1>學習路線</h1><p>入門 18 課帶你從零到彈完第一首歌；進階 22 課包含封閉和弦、進階節奏、指彈、左手技巧、音階與即興、樂理與扒歌。每一課都有「為什麼要學」「怎麼做」「新手常犯的錯」和「過關標準」。達到過關標準再打勾，每課練 2～4 天很正常。</p></div></div>
   <div class="road" id="roadLearn"></div>
   <div id="lessonList"></div>
 </section>
@@ -105,7 +106,7 @@
 </section>
 
 <section class="view" id="v-tools">
-  <div class="vh"><div><h1>練習工具</h1><p>調音、節拍、跟拍換和弦、刷法和一分鐘自我測驗。按 <span class="kbd">M</span> 可以隨時開關節拍器。</p></div></div>
+  <div class="vh"><div><h1>練習工具</h1><p>調音、節拍、節奏測試、跟拍換和弦、刷法、指彈、聽音訓練、移調夾和一分鐘自我測驗。按 <span class="kbd">M</span> 可以隨時開關節拍器。</p></div></div>
   <div class="tools">
     <div class="card" id="tunerCard"><h3>調音器</h3></div>
     <div class="card">
@@ -115,11 +116,16 @@
       <div class="dots" id="dots"></div>
       <div class="ctrl"><button class="pri" id="mStart" type="button">開始</button><button id="mMinus" type="button">−5</button><button id="mPlus" type="button">+5</button>
         <select id="mBeats" aria-label="拍號"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="6">6/8</option></select><button id="mTap" type="button">Tap 打拍</button></div>
-      <p class="hint">BPM 是每分鐘幾拍。從 60 開始，能穩定彈 8 小節再加 5。</p>
+      <div class="ctrl" style="margin-top:10px"><label>靜音小節 <select id="mSilent"><option value="0">不靜音</option><option value="4">每 4 小節靜 1 小節</option><option value="2">每 2 小節靜 1 小節</option></select></label>
+        <label>自動加速 <select id="mAccel"><option value="0">關</option><option value="4">每 4 小節 +5</option><option value="8">每 8 小節 +5</option></select></label></div>
+      <p class="hint">BPM 是每分鐘幾拍。「靜音小節」練你心裡的節拍穩不穩：靜音的那一小節繼續彈，下一小節要剛好對上。「自動加速」最多加到起始速度 +40。</p>
     </div>
     <div class="card trw" id="rhyCard"><h3>節奏準度測試</h3><p class="hint" style="margin-top:0">跟著節拍器每拍刷一下，網站用麥克風抓你刷弦的時間，告訴你每一拍快了還是慢了幾毫秒。需要麥克風。</p><div id="rhyTools"></div></div>
     <div class="card trw" id="caCard"><h3>跟拍換和弦</h3><p class="hint" style="margin-top:0">節拍器打拍子，每幾拍換一次和弦。快換的前一拍，「下一個」會變色提醒，3D 吉他也會先換好手指位置。不用按任何按鈕，專心彈就好。</p><div id="caTools"></div></div>
     <div class="card trw" id="strumCard"><h3>刷法練習器</h3><p class="hint" style="margin-top:0">箭頭跟著節拍一格一格亮起。↓ 下刷、↑ 上刷、「低」只彈最粗的那條弦。</p><div id="strumTools"></div></div>
+    <div class="card trw" id="pickCard"><h3>指彈練習器</h3><p class="hint" style="margin-top:0">右手指法一格一格亮起，跟著彈。會照指法的和弦進行每小節換和弦，也可以固定一個和弦。</p><div id="pickTools"></div></div>
+    <div class="card trw" id="earCard"><h3>聽音訓練</h3><p class="hint" style="margin-top:0">網站彈一個和弦，你選是哪一個。從兩個選一開始，慢慢增加難度。這是扒歌的基本功。</p><div id="earTools"></div></div>
+    <div class="card trw" id="keysCard"><h3>調性與移調夾</h3><div id="keysTools"></div></div>
     <div class="card trw" id="testCard">
       <h3>一分鐘自我測驗</h3>
       <p class="hint" style="margin-top:0">60 秒內在兩個和弦之間來回換，每換到一次按「換到了」或空白鍵。30 次以上就算熟了。成績會用來產生「今天建議加強」。</p>
@@ -153,7 +159,7 @@
 <section class="view" id="v-prefs">
   <div class="vh"><div><h1>設定</h1><p>這些設定只存在這個瀏覽器裡。</p></div></div>
   <div class="row2" style="margin-top:0">
-    <div class="card prefs"><h3>練習習慣</h3><div id="prefSw"></div>
+    <div class="card prefs"><h3>練習習慣</h3><div id="prefSw"></div><div id="prefMore"></div>
       <div><h4 style="margin:6px 0 8px">今日練習每段幾分鐘（填 0 代表跳過）</h4><div class="durs" id="durs"></div></div></div>
     <div class="card prefs"><h3>雙手不離開吉他</h3>
       <p class="hint" style="margin:0">藍牙翻頁踏板（樂譜翻頁器）大多送出方向鍵或 PageUp / PageDown，接上電腦或平板後就能用腳控制。</p>
@@ -163,7 +169,7 @@
         <tr><td><span class="kbd">←</span> <span class="kbd">PageUp</span></td><td>上一段／上一首／上一個和弦</td></tr>
         <tr><td><span class="kbd">M</span></td><td>開關節拍器</td></tr>
         <tr><td><span class="kbd">?</span></td><td>顯示快捷鍵說明</td></tr></tbody></table>
-      <div class="ctrl"><button type="button" id="keyBtn">顯示快捷鍵說明</button></div>
+      <div class="ctrl"><button type="button" id="keyBtn">顯示快捷鍵說明</button><button type="button" id="tourBtn">重新看新手導覽</button></div>
       <h3 style="margin-top:10px">安裝到手機</h3>
       <p class="hint" style="margin:0">網站放到自己的網址（例如 GitHub Pages）後，可以加到主畫面，像 App 一樣開啟，離線也能用。iPhone：Safari 分享按鈕 → 加入主畫面。Android：Chrome 選單 → 安裝應用程式。練習中會盡量讓螢幕保持常亮。</p>
       <div class="ctrl"><button class="pri" type="button" id="pwaBtn" hidden>安裝弦起</button></div></div>
@@ -186,6 +192,7 @@
 </main>
 </div>
 
+<div id="tour" role="dialog" aria-label="新手導覽"></div>
 <div id="keyHelp" role="dialog" aria-label="快捷鍵說明"><div class="card"><h3>快捷鍵與翻頁踏板</h3>
   <table><tbody>
     <tr><td><span class="kbd">空白鍵</span></td><td>今日練習：暫停／繼續<br>練習曲：播放／停止<br>3D 吉他：刷一下<br>一分鐘測驗中：換到了</td></tr>
@@ -196,16 +203,18 @@
   <div class="ctrl" style="margin-top:12px"><button class="pri" type="button" data-closekey="1">知道了</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=8"></script>
-<script src="js/core.js?v=8"></script>
-<script src="js/guitar3d.js?v=8"></script>
-<script src="js/metro.js?v=8"></script>
-<script src="js/tools.js?v=8"></script>
-<script src="js/songs.js?v=8"></script>
-<script src="js/practice.js?v=8"></script>
-<script src="js/progress.js?v=8"></script>
-<script src="js/check.js?v=8"></script>
-<script src="js/rhythm.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/guitar3d.js?v=9"></script>
+<script src="js/metro.js?v=9"></script>
+<script src="js/tools.js?v=9"></script>
+<script src="js/songs.js?v=9"></script>
+<script src="js/practice.js?v=9"></script>
+<script src="js/progress.js?v=9"></script>
+<script src="js/check.js?v=9"></script>
+<script src="js/rhythm.js?v=9"></script>
+<script src="js/advanced.js?v=9"></script>
+<script src="js/skills.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

@@ -118,6 +118,33 @@ function initG3(){
   /* 逐弦檢查用的弦線標示 */
   const markM={now:new T.MeshBasicMaterial({color:0xff7a3d,transparent:true,opacity:.7,depthWrite:false}),ok:new T.MeshBasicMaterial({color:0x1fa36a,transparent:true,opacity:.7,depthWrite:false}),bad:new T.MeshBasicMaterial({color:0xe5484d,transparent:true,opacity:.8,depthWrite:false})};
   const marks=[];for(let i=0;i<6;i++){const m=rod(V(0,sY(i,0),sZ(0)),V(L,sY(i,L),sZ(L)),.17,markM.now,8);m.visible=false;root.add(m);marks.push(m)}
+  /* 音階／音名標示 */
+  let ovG=new T.Group();root.add(ovG);const focusRing=new T.Mesh(new T.TorusGeometry(.9,.12,8,32),new T.MeshBasicMaterial({color:0xffffff}));focusRing.visible=false;root.add(focusRing);
+  const posOf=(i,f)=>{const x=f>0?fmid(f):-1.6;return V(x,sY(i,Math.max(0,x)),(f>0?sZ(x):sZ(0))+.35)};
+  G3.overlay=id=>{root.remove(ovG);dispose(ovG);ovG=new T.Group();root.add(ovG);focusRing.visible=false;G3.ov=id||null;if(!id)return;
+    const S=SCALES[id];S.notes.forEach(([i,f,lab,ord])=>{const isRoot=(id==='names'&&lab==='C')||(S.root&&S.root.some(r=>r[0]===i&&r[1]===f))||(id==='cmaj'&&(ord===1||ord===8));
+      const sp=clabel(lab,{bg:isRoot?'#ff7a3d':'#2f7cf6',fg:isRoot?'#1b0d05':'#fff',size:1.25});sp.position.copy(posOf(i,f)).add(V(0,0,.5));ovG.add(sp)})};
+  G3.focus=k=>{if(k===null||!G3.ov){focusRing.visible=false;return}const n=SCALES[G3.ov].notes.find(x=>x[3]===k);if(!n){focusRing.visible=false;return}focusRing.position.copy(posOf(n[0],n[1]));focusRing.visible=true};
+  /* 左手技巧動畫：第 3 弦第 5～7 格 */
+  let techG=new T.Group();root.add(techG);let tech=null;const S3=3;
+  G3.tech=name=>{root.remove(techG);dispose(techG);techG=new T.Group();root.add(techG);tech=null;G3.tk=name||null;
+    if(!name){leftG.visible=G3.left&&!!G3.chord;G3.mark();return}
+    leftG.visible=false;G3.mark();
+    if(name==='harm'){[12,7,5].forEach(fr=>{for(let i=0;i<6;i++){const r=new T.Mesh(new T.TorusGeometry(.45,.08,8,24),ringM);r.position.set(fx(fr),sY(i,fx(fr)),sZ(fx(fr))+.25);techG.add(r)}
+        const lb=clabel('第 '+fr+' 格',{bg:'#000000b0',size:1.3});lb.position.set(fx(fr),-4.8,2.6);techG.add(lb)});
+      const fin=ball(V(0,0,0),.5,tipM[1]);techG.add(fin);tech={name,fin,t0:performance.now()};return}
+    const mk=j=>{const b=ball(V(0,0,0),.5,tipM[j]),l=clabel(String(j),{bg:FC[j],fg:FT[j],size:1.3});techG.add(b,l);return [b,l]};
+    tech={name,t0:performance.now(),f:{1:mk(1),3:mk(3)}};if(name==='bend'||name==='vib')tech.f[2]=mk(2);G3.mark(S3,'now')};
+  function techUpdate(now){if(!tech)return;const t=(now-tech.t0)/1000;
+    if(tech.name==='harm'){const fr=[12,7,5][Math.floor(t/1.4)%3],c=t%1.4,dz=c<.3?1.4*(1-c/.3):c>1.1?1.4*(c-1.1)/.3:0,x=fx(fr);tech.fin.position.set(x,sY(2,x),sZ(x)+.45+dz);return}
+    const P=(f,dz=0,dy=0)=>{const x=tipX(f);return V(x,sY(S3,x)+dy,sZ(x)+.38+dz)};let p={1:P(5),2:null,3:P(7)};
+    const ramp=(c,a,b)=>Math.max(0,Math.min(1,(c-a)/(b-a)));
+    if(tech.name==='hammer'){const c=t%1.8,up=c<.6?2.4:c<.7?2.4*(1-ramp(c,.6,.7)):c<1.5?0:2.4*ramp(c,1.5,1.7);p[3]=P(7,up)}
+    else if(tech.name==='pull'){const c=t%1.8,k=c<.6?0:ramp(c,.6,.78);p[3]=P(7,k*2.2,k*1.8)}
+    else if(tech.name==='slide'){const c=t%2.4,k=c<.4?0:c<.9?ramp(c,.4,.9):c<1.6?1:c<2.1?1-ramp(c,1.6,2.1):0,x=tipX(5)+(tipX(7)-tipX(5))*k;p[3]=V(x,sY(S3,x),sZ(x)+.38);p[1]=P(4,2.2)}
+    else if(tech.name==='bend'){const c=t%2.4,k=c<.4?0:c<.8?ramp(c,.4,.8):c<1.7?1:c<2?1-ramp(c,1.7,2):0,dy=-1.5*k;p={1:P(5,0,dy),2:P(6,0,dy),3:P(7,0,dy)}}
+    else if(tech.name==='vib'){const dy=-.4*(1+Math.sin(t*2*Math.PI*5))/2;p={1:P(5,0,dy),2:P(6,0,dy),3:P(7,0,dy)}}
+    Object.entries(tech.f).forEach(([j,[b,l]])=>{if(!p[j])return;b.position.copy(p[j]);l.position.copy(p[j]).add(V(0,0,1.4))})}
   function buildRight(){
     root.remove(rightG);dispose(rightG);rightG=new T.Group();root.add(rightG);
     rightG.add(tube([V(84,-27,3.2),V(70,-17,4.6),V(59,-8,5.4)],1.6));
@@ -135,11 +162,12 @@ function initG3(){
     cam.position.copy(cs.tg).add(v);cam.up.copy(cs.up);cam.lookAt(cs.tg)}
   let tween=null;
   function presetOf(name){
-    const c=G3.chord&&CH[G3.chord],used=c?c.f.filter(f=>f>0):[],hx=-(used.length?fmid((Math.min(...used)+Math.max(...used))/2+.5):fmid(2));
+    let c=G3.chord&&CH[G3.chord],used=c?c.f.filter(f=>f>0):[],hx=-(used.length?fmid((Math.min(...used)+Math.max(...used))/2+.5):fmid(2));
     const asp=cam.aspect,far=asp<1?1.7:1,m=PREF.lefty?-1:1;let r;
+    const fc=G3.tk?(G3.tk==='harm'?8.5:6):G3.ov?(G3.ov==='penta'?6.5:3):null;if(fc!==null)hx=-fmid(fc);
     switch(name){
       case 'front':r=[V(-33,6,165*far),V(-33,0,0),V(0,1,0)];break;
-      case 'player':r=[V(-14,30*far,40*far),V(-14,0,0),V(0,0,1)];break;
+      case 'player':{const px=fc!==null?hx:-14;r=[V(px,30*far,40*far),V(px,0,0),V(0,0,1)];break}
       case 'close':{const f2=asp<1?2.5:1;r=[V(hx,15*f2,20*f2),V(hx,0,1),V(0,0,1)];break}
       case 'thumb':r=[V(-4,16,-34*far),V(-6,0,-1),V(0,1,0)];break;
       case 'right':r=[V(-38,34,88*far),V(-50,-2,0),V(0,1,0)];break;
@@ -175,13 +203,14 @@ function initG3(){
   function frame(now){if(!G3.active)return;requestAnimationFrame(frame);
     if(tween){const k=Math.min(1,(now-tween.t0)/800),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tween.p0,tween.p,e);cs.tg.lerpVectors(tween.t0v,tween.t,e);cam.up.lerpVectors(tween.u0,tween.u,e).normalize();cam.lookAt(cs.tg);
       if(k>=1){setFrom(tween.p,tween.t,tween.u);applyCam();tween=null}}
+    techUpdate(now);
     if(leftTw){const k=Math.min(1,(now-leftTw.t0)/450),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;if(k>=1){drawLeft(leftTw.to,true);leftTw=null}else drawLeft(lerpL(leftTw.from,leftTw.to,e),false)}
     strings.forEach((s,i)=>{const v=G3.vib[i],t=(now-v.t)/1000,env=t<2.5?Math.exp(-t*2.2):0;const k=1+env*(5-i*.4)*(.6+.4*Math.sin(now*.09));s.scale.set(k,1,k)});
     const st=(now-G3.strumT)/1000;rightG.position.y=st>=0&&st<.35?Math.sin(st/.35*Math.PI)*-3.5:0;
     renderer.render(scene,cam)}
   G3.mount=(id,view)=>{const nh=document.getElementById(id),moved=nh!==host;host=nh;host.prepend(el);ro.disconnect();ro.observe(host);size();if(view)goView(view,!G3.active||moved);if(!G3.active){G3.active=true;requestAnimationFrame(frame)}};
   G3.stop=()=>{G3.active=false};
-  G3.setChord=(n,o={})=>{const prev=G3.chord;G3.chord=n;if(o.keepMarks!==true)G3.mark();buildLeft(o.animate!==false&&prev!==n)};
+  G3.setChord=(n,o={})=>{const prev=G3.chord;G3.chord=n;if(G3.tk)G3.tech(null);if(G3.ov&&o.keepOverlay!==true)G3.overlay(null);if(o.keepMarks!==true)G3.mark();buildLeft(o.animate!==false&&prev!==n)};
   G3.anchors=()=>[...anchors];
   G3.mark=(i,st)=>{if(i===undefined){marks.forEach(m=>m.visible=false);return}const m=marks[i];if(!st){m.visible=false;return}m.material=markM[st];m.visible=true};
   G3.set=o=>{Object.assign(G3,o);leftG.visible=G3.left&&!!G3.chord;rightG.visible=G3.right;parts.visible=G3.labels};

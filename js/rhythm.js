@@ -26,7 +26,7 @@ async function rhyStart(n){const q=k=>Rhy.box.querySelector(`[data-rh="${k}"]`);
     for(let i=0;i<x.length;i++){const v=x[i],l=Math.abs(lp2(lp1(v))),b=Math.abs(bp(v)),t=t0+(frames+i)/sr;
       fL+=(l-fL)*fa;sL+=(l-sL)*sa;fC+=(b-fC)*fa;sC+=(b-sC)*sa;
       if(sL<floor*2)floor+=(sL-floor)*.0005;
-      if(fL>sL*2.5&&fL>Math.max(.008,floor*5)&&t-lastL>.1){Rhy.onsets.push(t);lastL=t}
+      if(fL>sL*2.5&&fL>Math.max(.008*SENS(),floor*5)&&t-lastL>.1){Rhy.onsets.push(t);lastL=t}
       if(fC>sC*3&&fC>.004&&t-lastC>.2){Rhy.clicks.push(t);lastC=t}}
     frames+=x.length};
   src.connect(proc);const sink=c.createGain();sink.gain.value=0;proc.connect(sink).connect(c.destination);Rhy.sink=sink;

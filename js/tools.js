@@ -44,13 +44,16 @@ function initMetroTool(){
   $('#mTap').addEventListener('click',()=>{const t=performance.now();while(taps.length&&t-taps[0]>3000)taps.shift();taps.push(t);if(taps.length>1)set(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))});
 }
 function toggleMetroTool(){if(Metro.on&&Metro.owner==='tool'){Metro.stop();return}
-  Metro.start('tool',{bpm:mBpm,beats:mBeats,onVisual:s=>{$('#dots').innerHTML=dotsHTML(mBeats,s%mBeats)},onStop:()=>{$('#mStart').textContent='開始';$('#dots').innerHTML=dotsHTML(mBeats,-1)}});$('#mStart').textContent='停止'}
+  const sil=+($('#mSilent')||{}).value||0,acc=+($('#mAccel')||{}).value||0,top=Math.min(200,mBpm+40);
+  Metro.start('tool',{bpm:mBpm,beats:mBeats,silent:sil?bar=>bar%sil===sil-1:null,
+    onBar:acc?(bar,M)=>{if(bar>0&&bar%acc===0&&M.bpm<top){M.setBpm(Math.min(top,M.bpm+5));mBpm=M.bpm;requestAnimationFrame(()=>{$('#bpmVal').textContent=mBpm;$('#bpm').value=mBpm})}}:null,
+    onVisual:s=>{const bar=Math.floor(s/mBeats);$('#dots').innerHTML=dotsHTML(mBeats,s%mBeats);$('#dots').classList.toggle('mute',!!(sil&&bar%sil===sil-1))},onStop:()=>{$('#mStart').textContent='開始';$('#dots').innerHTML=dotsHTML(mBeats,-1)}});$('#mStart').textContent='停止'}
 
 
 /* ---------- 和弦判斷（色度向量比對，只在幾個候選和弦之間選） ---------- */
 const Chroma={an:null,fb:null,tb:null,async start(){if(this.an)return true;try{const src=await Mic.get();this.an=ctx().createAnalyser();this.an.fftSize=8192;this.an.smoothingTimeConstant=0;src.connect(this.an);this.fb=new Float32Array(this.an.frequencyBinCount);this.tb=new Float32Array(this.an.fftSize);return true}catch(e){return false}},
   tmpl(n){const fr=CH[n].f,t=new Array(12).fill(0);fr.forEach((f,i)=>{if(f>=0)t[(OPEN[i]+f)%12]+=1});return t},
-  classify(cands){const an=this.an;if(!an)return null;an.getFloatTimeDomainData(this.tb);let r=0;for(const x of this.tb)r+=x*x;r=Math.sqrt(r/this.tb.length);if(r<.015)return null;
+  classify(cands){const an=this.an;if(!an)return null;an.getFloatTimeDomainData(this.tb);let r=0;for(const x of this.tb)r+=x*x;r=Math.sqrt(r/this.tb.length);if(r<.015*SENS())return null;
     an.getFloatFrequencyData(this.fb);const bw=ctx().sampleRate/an.fftSize,ch=new Array(12).fill(0);
     for(let k=Math.ceil(75/bw);k<Math.min(this.fb.length,1400/bw);k++){const m=Math.pow(10,this.fb[k]/20),pc=((Math.round(12*Math.log2(k*bw/440))+69)%12+12)%12;ch[pc]+=m}
     const cos=(a,b)=>{let d=0,na=0,nb=0;for(let i=0;i<12;i++){d+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return d/Math.sqrt(na*nb||1)};
@@ -108,17 +111,18 @@ function mountChangeAlong(box,o={}){
 /* ---------- 刷法練習器 ---------- */
 function mountStrum(box,o={}){
   const id='st'+Math.random().toString(36).slice(2,7);
-  const st={pat:STRUMS.find(x=>x.id===o.pat)||STRUMS[0],chord:o.chord||'G',bpm:PREF.strumBpm};
+  const st={pat:STRUMS.find(x=>x.id===o.pat)||STRUMS[0],chord:o.chord||'G',bpm:PREF.strumBpm};const subOf=p=>p.p.length/p.beats;
   box.innerHTML=`<div class="ctrl"><select data-s="pat" aria-label="刷法">${STRUMS.map(p=>`<option value="${p.id}" ${p.id===st.pat.id?'selected':''}>${esc(p.t)}</option>`).join('')}</select>
-    <select data-s="ch" aria-label="和弦">${PICK['入門'].concat(PICK['七和弦']).map(c=>`<option ${c===st.chord?'selected':''}>${c}</option>`).join('')}</select></div>
+    <select data-s="ch" aria-label="和弦">${PICK['入門'].concat(PICK['七和弦'],PICK['強力']).map(c=>`<option ${c===st.chord?'selected':''}>${c}</option>`).join('')}</select></div>
    <div class="strum" data-s="cells"></div>
    <p class="hint" data-s="tip" style="margin:0 0 10px"></p>
    <div class="ctrl">速度 <button type="button" data-s="minus">−5</button><b data-s="bpm">${st.bpm}</b>BPM<button type="button" data-s="plus">+5</button>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-s="demo" ${PREF.demo?'checked':''}> 示範聲音</label><button class="pri" type="button" data-s="go">開始</button></div>`;
   const q=k=>box.querySelector(`[data-s="${k}"]`);
   const draw=a=>{const p=st.pat.p;q('cells').style.gridTemplateColumns=`repeat(${p.length},minmax(0,1fr))`;
-    q('cells').innerHTML=[...p].map((c,i)=>{const ghost=c==='-',sym=c==='D'?'↓':c==='U'?'↑':c==='B'?'低':(i%2?'↑':'↓');return `<div class="${ghost?'ghost':''} ${i===a?'on':''}"><b>${sym}</b><small>${i%2?'&':i/2+1}</small></div>`}).join('');
-    q('tip').textContent=st.pat.p.includes('-')?'淡色箭頭是「空刷」：手照樣擺動，但不碰到弦。':'每一個箭頭都要刷到弦。'};
+    const sub=subOf(st.pat),cnt=sub===4?['','e','&','a']:['','&'];
+    q('cells').innerHTML=[...p].map((c,i)=>{const up=i%2===1,ghost=c==='-',sym=c==='D'?'↓':c==='U'?'↑':c==='B'?'低':c==='X'?'✕':c==='M'?'悶':(up?'↑':'↓');return `<div class="${ghost?'ghost':''} ${i===a?'on':''}"><b>${sym}</b><small>${i%sub===0?i/sub+1:cnt[i%sub]}</small></div>`}).join('');
+    const tips=[];if(p.includes('-'))tips.push('淡色箭頭是「空刷」：手照樣擺動，但不碰到弦');if(p.includes('X'))tips.push('✕ 是切音：往下刷的同時用手掌外側止住弦，發出「恰」');if(p.includes('M'))tips.push('「悶」是悶音刷弦：手掌靠在琴橋前的弦上再刷');if(st.pat.swing)tips.push('Shuffle：每拍彈成「長－短」');if(sub===4)tips.push('一拍數「1 e & a」');q('tip').textContent=(tips.join('。')||'每一個箭頭都要刷到弦')+'。'};
   draw(-1);
   q('pat').addEventListener('change',e=>{st.pat=STRUMS.find(x=>x.id===e.target.value);draw(-1);if(Metro.on&&Metro.owner===id){stop();start()}});
   q('ch').addEventListener('change',e=>st.chord=e.target.value);
@@ -127,11 +131,11 @@ function mountStrum(box,o={}){
   q('demo').addEventListener('change',e=>{PREF.demo=e.target.checked;savePref()});
   function stop(){if(Metro.on&&Metro.owner===id)Metro.stop()}
   function start(){const p=st.pat.p;
-    Metro.start(id,{bpm:st.bpm,beats:st.pat.beats,sub:2,vol:.45,
-      onSched:(s,t)=>{if(!PREF.demo)return;const c=p[s%p.length],fr=CH[st.chord].f;if(c==='D')strum(fr,t,.2);else if(c==='U')strum(fr,t,.2,null,true);else if(c==='B'){const lo=fr.findIndex(x=>x>=0);pluck(mf(OPEN[lo]+fr[lo]),t,1.8,.4)}},
+    Metro.start(id,{bpm:st.bpm,beats:st.pat.beats,sub:subOf(st.pat),swing:!!st.pat.swing,vol:.45,
+      onSched:(s,t)=>{if(!PREF.demo)return;const c=p[s%p.length],fr=CH[st.chord].f;if(c==='D')strum(fr,t,.2);else if(c==='U')strum(fr,t,.2,null,true);else if(c==='X')chuck(t);else if(c==='M')strumMuted(fr,t);else if(c==='B'){const lo=fr.findIndex(x=>x>=0);pluck(mf(OPEN[lo]+fr[lo]),t,1.8,.4)}},
       onVisual:s=>draw(s%p.length),onStop:()=>{q('go').textContent='開始';draw(-1)}});q('go').textContent='停止'}
   q('go').addEventListener('click',()=>Metro.on&&Metro.owner===id?stop():start());
-  return {toggle:()=>Metro.on&&Metro.owner===id?stop():start(),stop,isOn:()=>Metro.on&&Metro.owner===id};
+  return {toggle:()=>Metro.on&&Metro.owner===id?stop():start(),stop,isOn:()=>Metro.on&&Metro.owner===id,set:(pid,ch)=>{st.pat=STRUMS.find(x=>x.id===pid)||st.pat;q('pat').value=st.pat.id;if(ch&&CH[ch]){st.chord=ch;q('ch').value=ch}draw(-1)}};
 }
 
 /* ---------- 一分鐘自我測驗 ---------- */

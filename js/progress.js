@@ -2,7 +2,10 @@
 function renderLog(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
   const vals=days.map(d=>LOG[dkey(d)]||0),mx=Math.max(15,...vals),wk='日一二三四五六';
   $('#bars').innerHTML=days.map((d,i)=>`<div class="${i===6?'t':''}"><b>${Math.round(vals[i])}</b><i style="height:${vals[i]/mx*100}%"></i>${i===6?'今天':'週'+wk[d.getDay()]}</div>`).join('');
-  $('#stToday').textContent=Math.round(LOG[today()]||0)+' 分';$('#stStreak').textContent=streak()+' 天'}
+  $('#stToday').textContent=Math.round(LOG[today()]||0)+' 分';$('#stStreak').textContent=streak()+' 天';renderWeek()}
+function renderWeek(){const el=$('#weekGoal');if(!el)return;const d0=new Date(),wd=(d0.getDay()+6)%7,days=[];for(let k=0;k<7;k++){const d=new Date();d.setDate(d0.getDate()-wd+k);days.push(d)}
+  const mins=days.map(d=>LOG[dkey(d)]||0),okN=mins.filter(m=>m>=PREF.goalMin).length,met=okN>=PREF.goalDays;
+  el.innerHTML=`<div class="wk-h"><b>本週目標</b><span class="${met?'ok':''}">${okN} / ${PREF.goalDays} 天${met?'，達成！':''}</span></div><div class="wk">${days.map((d,k)=>`<span class="${mins[k]>=PREF.goalMin?'ok':mins[k]>0?'part':''} ${k===wd?'td':''}" title="${Math.round(mins[k])} 分鐘"><i></i>${'一二三四五六日'[k]}</span>`).join('')}</div><small class="hint">每天至少 ${PREF.goalMin} 分鐘算一天。可以在設定裡改。</small>`}
 function streak(){let s=0;const d=new Date();if(!(LOG[dkey(d)]>0))d.setDate(d.getDate()-1);while(LOG[dkey(d)]>0){s++;d.setDate(d.getDate()-1)}return s}
 
 /* 手動計時 */
@@ -59,7 +62,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rdel
   delArm=null;await RecDB.del(id);renderRecs()});
 
 /* ---------- 備份與匯入 ---------- */
-const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned'];
+const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned','gq-skill','gq-ear','gq-tour'];
 function backupText(){const o={app:'xianqi',v:3,date:today()};BK.forEach(k=>o[k]=store.get(k,null));return JSON.stringify(o)}
 function initBackup(){
   $('#bkDown').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='xianqi-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('已下載備份檔（如果沒反應，請用「複製備份文字」）')}catch(e){toast('無法下載，請用「複製備份文字」')}});

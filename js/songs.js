@@ -52,6 +52,8 @@ function mountSong(box,id,o={}){
     const rc=resolveChord(e.ch);if(!rc)return;const fr=CH[rc].f,low=fr.findIndex(x=>x>=0);
     if(s.style==='arp'){const si=[low,3,4,5,4,3][e.k];SP.srcs.push(pluck(mf(OPEN[si]+Math.max(0,fr[si])),t,2.4,.4));return}
     if(s.style==='waltz'&&e.k===0){SP.srcs.push(pluck(mf(OPEN[low]+fr[low]),t,2,.4));return}
+    const bt=60/st.bpmNow;if(s.style==='mute'){strumMuted(fr,t,.22);strumMuted(fr,t+bt/2,.18);return}
+    if(s.style==='shuffle'){strum(fr,t,.2,SP.srcs);strum(fr,t+bt*2/3,.15,SP.srcs,true);return}
     strum(fr,t,e.k===0?.24:.16,SP.srcs)}
   let bar=0,barT=0,endAt=0,first=0,last=nb-1;
   function tick(){const c=ctx();
