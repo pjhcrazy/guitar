@@ -237,4 +237,4 @@ function tourShow(){const [r,t,d]=TOUR[tourI];location.hash=r;$('#tour').classLi
 $('#tour').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;const a=b.dataset.tour;
   if(a==='next'&&tourI<TOUR.length-1){tourI++;tourShow();return}if(a==='prev'){tourI--;tourShow();return}
   $('#tour').classList.remove('on');store.set('gq-tour',1);location.hash='home'});
-if(!store.get('gq-tour',0)&&!store.get('gq-done2',[]).length)setTimeout(tourStart,600);
+if(!store.get('gq-tour',0)&&!store.get('gq-done2',[]).length&&['','#home'].includes(location.hash))setTimeout(tourStart,600);

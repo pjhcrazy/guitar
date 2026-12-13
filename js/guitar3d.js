@@ -121,7 +121,7 @@ function initG3(){
   /* 音階／音名標示 */
   let ovG=new T.Group();root.add(ovG);const focusRing=new T.Mesh(new T.TorusGeometry(.9,.12,8,32),new T.MeshBasicMaterial({color:0xffffff}));focusRing.visible=false;root.add(focusRing);
   const posOf=(i,f)=>{const x=f>0?fmid(f):-1.6;return V(x,sY(i,Math.max(0,x)),(f>0?sZ(x):sZ(0))+.35)};
-  G3.overlay=id=>{root.remove(ovG);dispose(ovG);ovG=new T.Group();root.add(ovG);focusRing.visible=false;G3.ov=id||null;if(!id)return;
+  G3.overlay=id=>{root.remove(ovG);dispose(ovG);ovG=new T.Group();root.add(ovG);focusRing.visible=false;G3.ov=id||null;if(!id){if(!G3.tk)leftG.visible=G3.left&&!!G3.chord;return}leftG.visible=false;
     const S=SCALES[id];S.notes.forEach(([i,f,lab,ord])=>{const isRoot=(id==='names'&&lab==='C')||(S.root&&S.root.some(r=>r[0]===i&&r[1]===f))||(id==='cmaj'&&(ord===1||ord===8));
       const sp=clabel(lab,{bg:isRoot?'#ff7a3d':'#2f7cf6',fg:isRoot?'#1b0d05':'#fff',size:1.25});sp.position.copy(posOf(i,f)).add(V(0,0,.5));ovG.add(sp)})};
   G3.focus=k=>{if(k===null||!G3.ov){focusRing.visible=false;return}const n=SCALES[G3.ov].notes.find(x=>x[3]===k);if(!n){focusRing.visible=false;return}focusRing.position.copy(posOf(n[0],n[1]));focusRing.visible=true};
@@ -167,7 +167,7 @@ function initG3(){
     const fc=G3.tk?(G3.tk==='harm'?8.5:6):G3.ov?(G3.ov==='penta'?6.5:3):null;if(fc!==null)hx=-fmid(fc);
     switch(name){
       case 'front':r=[V(-33,6,165*far),V(-33,0,0),V(0,1,0)];break;
-      case 'player':{const px=fc!==null?hx:-14;r=[V(px,30*far,40*far),V(px,0,0),V(0,0,1)];break}
+      case 'player':{const px=fc!==null?hx:-14,k=fc!==null?.62:1;r=[V(px,30*far*k,40*far*k),V(px,0,0),V(0,0,1)];break}
       case 'close':{const f2=asp<1?2.5:1;r=[V(hx,15*f2,20*f2),V(hx,0,1),V(0,0,1)];break}
       case 'thumb':r=[V(-4,16,-34*far),V(-6,0,-1),V(0,1,0)];break;
       case 'right':r=[V(-38,34,88*far),V(-50,-2,0),V(0,1,0)];break;
