@@ -64,7 +64,7 @@
 </section>
 
 <section class="view" id="v-guitar">
-  <div class="vh"><div><h1>3D 吉他指法</h1><p>選一個和弦，吉他上會畫出每根手指的位置：彩色圓點是指尖，半透明的是手。點琴弦可以撥出聲音，點不同格子會彈出那一格的音。鍵盤 ← → 可以切換和弦。</p></div></div>
+  <div class="vh"><div><h1>3D 吉他指法</h1><p>選一個和弦，吉他上會畫出每根手指的位置：彩色圓點是指尖，半透明的是手。換和弦時手指會動畫移動，不用動的手指有白圈。點琴弦可以撥出聲音；也可以用「逐弦檢查」讓網站聽你按得對不對。</p></div></div>
   <div class="studio">
     <div class="stage" id="stageStudio">
       <div class="ov"><b id="studioChip">Em</b></div>
@@ -74,6 +74,7 @@
     <div class="card gp">
       <div class="gname"><b id="gName">Em</b><div id="gDiag"></div></div>
       <ul class="gsteps" id="gSteps"></ul>
+      <div class="trans" id="gTrans"></div>
       <div class="ctrl"><button class="pri" id="gStrum" type="button">刷一下</button><button id="gArp" type="button">一條一條撥</button></div>
       <div class="tg">
         <label><input type="checkbox" id="tLeft" checked>左手</label>
@@ -81,6 +82,7 @@
         <label><input type="checkbox" id="tLabels">部位名稱</label>
       </div>
       <div class="picker" id="gPicker"></div>
+      <div><h3 style="margin:6px 0 4px">逐弦檢查</h3><p class="hint" style="margin:0 0 8px">按好和弦後，從第 6 弦開始一條一條撥。網站會聽每條弦有沒有響對，有問題的弦在 3D 上變紅色。需要麥克風。</p><div class="ckbox" id="ckStudio"></div></div>
     </div>
   </div>
 </section>
@@ -92,7 +94,7 @@
 </section>
 
 <section class="view" id="v-songs">
-  <div class="vh"><div><h1>練習曲目</h1><p>全部是公有領域的傳統歌曲或古典旋律。點兩個小節可以 A-B 循環；勾選「每循環一次加速」會從慢速一路加到原速。鍵盤 ← → 換曲、空白鍵播放。</p></div></div>
+  <div class="vh"><div><h1>練習曲目</h1><p>公有領域的傳統歌曲和古典旋律，也可以貼上吉他譜加入自己的歌。點兩個小節可以 A-B 循環；勾選「每循環一次加速」會從慢速一路加到原速。鍵盤 ← → 換曲、空白鍵播放。</p></div></div>
   <div class="sg"><div class="slist" id="songList"></div><div class="card spn" id="songPanel"></div></div>
 </section>
 
@@ -201,6 +203,7 @@
 <script src="js/songs.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/check.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

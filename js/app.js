@@ -26,7 +26,7 @@ const openSet=new Set();
 function markLessonStart(){const LST=store.get('gq-lstart',{}),c=curLesson();if(!LST[c]){LST[c]=today();store.set('gq-lstart',LST)}}
 function road(){const cur=curLesson(),cs=LS[cur].s;return ST.map((st,si)=>{const ids=LS.map((l,i)=>l.s===si?i:-1).filter(i=>i>=0),n=ids.filter(i=>done.includes(i)).length;
   return `<a class="stg ${si===cs&&done.length<LS.length?'cur':''}" href="#learn" data-stage="${si}"><small>第 ${si} 階段 · ${st[1]}</small><b>${st[0]}</b><div class="bar"><i style="width:${n/ids.length*100}%"></i></div></a>`}).join('')}
-const lessonBtn3d=(l,i)=>l.g3?`<button type="button" data-l3="${i}">${l.g3t}</button>`:l.chord?`<button type="button" data-l3="${i}">在 3D 吉他上看 ${esc(l.chord)}</button>`:'';
+const lessonBtn3d=(l,i)=>l.g3?`<button type="button" data-l3="${i}">${l.g3t}</button>`:l.chord?`<button type="button" data-l3="${i}">在 3D 吉他上看 ${esc(l.chord)}</button><button type="button" data-ckl="${esc(l.chord)}">逐弦檢查 ${esc(l.chord)}</button>`:'';
 function renderGuide(){
   markLessonStart();const cur=curLesson();
   $('#roadHome').innerHTML=road();$('#roadLearn').innerHTML=road();
@@ -47,14 +47,32 @@ function l3(i){const l=LS[i];open3D(l.g3||{chord:l.chord,view:'close'})}
 
 /* ---------- 3D 指法面板 ---------- */
 const PICKFLAT=Object.values(PICK).flat();
+/* 換和弦說明：哪些手指不用動、哪些滑過去、哪些要移動 */
+let prevChord=null,swapT=null;
+function transText(a,b){if(!a||!b||a===b)return '';const A=CH[a],B=CH[b],pos=(c,j)=>{if(c.barre&&j===1)return {bar:c.barre};const i=c.g.findIndex((g,k)=>g===j&&c.f[k]>0&&!(c.barre&&c.f[k]===c.barre));return i<0?null:{i,f:c.f[i]}};
+  const stay=[],slide=[],move=[],lift=[];
+  [1,2,3,4].forEach(j=>{const p=pos(A,j),q=pos(B,j);if(!q){if(p)lift.push(FN[j]);return}
+    if(p&&((p.bar&&p.bar===q.bar)||(p.i!==undefined&&p.i===q.i&&p.f===q.f)))stay.push(FN[j]);
+    else if(p&&p.i!==undefined&&p.i===q.i)slide.push(`${FN[j]}在第 ${6-q.i} 弦上滑到第 ${q.f} 格`);
+    else move.push(q.bar?`${FN[j]}橫按第 ${q.bar} 格`:`${FN[j]}移到第 ${6-q.i} 弦第 ${q.f} 格`)});
+  const out=[];if(stay.length)out.push(`<b>${stay.join('、')}不用動</b>（白圈標示）`);if(slide.length)out.push(slide.join('、')+'（手指貼著弦滑過去，不要抬起來）');if(move.length)out.push(move.join('、'));if(lift.length)out.push(lift.join('、')+'放開');
+  return `從 <b>${esc(a)}</b> 換到 <b>${esc(b)}</b>：${out.join('；')}。`}
+function renderTrans(){const t=transText(prevChord,G3.chord);$('#gTrans').innerHTML=t?`<p style="margin:0 0 8px">${t}</p><div class="ctrl"><button type="button" id="gSwap">${swapT?'停止來回切換':'來回切換 '+esc(prevChord)+' ↔ '+esc(G3.chord)}</button></div>`:'<p class="hint" style="margin:0">選另一個和弦，會用動畫顯示手指怎麼移動，以及哪幾根手指不用動。</p>';
+  const b=$('#gSwap');if(b)b.addEventListener('click',toggleSwap)}
+let swapB=null;
+function toggleSwap(){if(swapT){clearInterval(swapT);swapT=null;if(G3.chord!==swapB){G3.chord=swapB;if(G3.ok)G3.setChord(swapB)}renderStudio();return}const a=prevChord,b=G3.chord;swapB=b;let k=0;
+  swapT=setInterval(()=>{if(curRoute()!=='guitar'){clearInterval(swapT);swapT=null;return}k++;const n=k%2?a:b;G3.chord=n;if(G3.ok)G3.setChord(n);$('#gName').textContent=n;$('#gDiag').innerHTML=chordSVG(n);$('#studioChip').textContent=n+' 和弦'},1700);renderTrans()}
+function ckIdle(){const B=$('#ckStudio');if(Check.on&&Check.chord===G3.chord)return;Check.box=B;
+  if(!G3.chord){B.innerHTML='<p class="hint">先選一個和弦。</p>';return}Object.assign(Check,{chord:G3.chord,i:0,res:[],on:false});ckRender()}
 function renderStudio(){
   const n=G3.chord;$('#gName').textContent=n||'空弦';$('#studioChip').textContent=n?n+' 和弦':'空弦';$('#gDiag').innerHTML=n?chordSVG(n):'';
   $('#gSteps').innerHTML=n?chordSteps(n).map(([k,t])=>`<li><i style="background:${FC[k]||'#8b8178'};color:${FT[k]||'#fff'}">${k}</i><span>${t}</span></li>`).join(''):'<li><span>沒有按任何弦。點琴弦聽聽看六條空弦的聲音。</span></li>';
+  renderTrans();ckIdle();
   $('#gPicker').innerHTML=Object.entries(PICK).map(([g,a])=>`<h4>${g}</h4>`+a.map(c=>`<button type="button" class="${c===n?'on':''}" data-g3="${esc(c)}">${esc(c.replace(' 簡易','簡').replace(' 大橫按','橫'))}</button>`).join('')).join('');
 }
-function setChord3(n,sound){G3.chord=n;if(G3.ok&&G3.host()==='stageStudio'){G3.setChord(n);if(['close','player'].includes(G3.view))G3.go(G3.view)}renderStudio();if(sound&&n)strum3()}
+function setChord3(n,sound){if(swapT){clearInterval(swapT);swapT=null;G3.chord=swapB}if(G3.chord&&G3.chord!==n)prevChord=G3.chord;G3.chord=n;if(G3.ok&&G3.host()==='stageStudio'){G3.setChord(n);if(['close','player'].includes(G3.view))G3.go(G3.view)}renderStudio();if(sound&&n)strum3()}
 function strum3(){const fr=G3.chord?CH[G3.chord].f:[0,0,0,0,0,0];strum(fr);if(G3.ok)G3.strumVis(fr)}
-function open3D(o){if('chord' in o)G3.chord=o.chord;
+function open3D(o){if('chord' in o){if(o.chord&&G3.chord&&o.chord!==G3.chord)prevChord=G3.chord;G3.chord=o.chord}
   const st={left:o.left??true,right:!!o.right,labels:!!o.labels};$('#tLeft').checked=st.left;$('#tRight').checked=st.right;$('#tLabels').checked=st.labels;
   Object.assign(G3,st);G3.view=o.view||'close';if(location.hash==='#guitar')route(true);else location.hash='guitar'}
 function initStudio(){
@@ -68,7 +86,7 @@ function initStudio(){
 }
 
 /* ---------- 和弦庫、問題、名詞、首頁菜單 ---------- */
-const LV=['全部','入門','七和弦','進階'];let lv='全部';
+const LV=['全部','入門','七和弦','進階','更多'];let lv='全部';
 function renderChords(){$('#filt').innerHTML=LV.map(v=>`<button type="button" class="${v===lv?'on':''}" data-lv="${v}">${v}</button>`).join('');
   $('#chordGrid').innerHTML=Object.keys(CH).filter(k=>lv==='全部'||CH[k].lv===lv).map(k=>`<div class="ch">${chordSVG(k)}<b>${esc(k)}</b><div class="ctrl"><button type="button" data-play="${esc(k)}">聽</button><button type="button" data-c3="${esc(k)}">3D 看手</button></div></div>`).join('')}
 function renderMenu(){const segs=SEGS.map((g,k)=>Object.assign({},g,{min:PREF.durs[k]??g.min})).filter(g=>g.min>0),cols=['#8b8178','#4a3b31','#ff7a3d','#2f7cf6','#1fa36a'];
@@ -118,7 +136,7 @@ document.addEventListener('keydown',e=>{
     Audio1.stopAll();return}
   const d=next?1:-1;
   if(r==='practice'&&Sess.on){d>0?sessNext():sessGo(-1);return}
-  if(r==='songs'){const i=SONGS.findIndex(s=>s.id===curSong);curSong=SONGS[(i+d+SONGS.length)%SONGS.length].id;renderSongs();return}
+  if(r==='songs'){const A=allSongs(),i=A.findIndex(s=>s.id===curSong);curSong=A[(i+d+A.length)%A.length].id;renderSongs();return}
   if(r==='guitar'){const i=PICKFLAT.indexOf(G3.chord);setChord3(PICKFLAT[(i+d+PICKFLAT.length)%PICKFLAT.length],true);return}
   if(r==='learn'){const i=curLesson();openSet.add(i);renderGuide();document.getElementById('lesson-'+i).scrollIntoView()}
 });
@@ -128,6 +146,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-play]')){strum(CH[b.dataset.play].f);return}
   if(b=t.closest('[data-l3]')){l3(+b.dataset.l3);return}
   if(b=t.closest('[data-c3]')){open3D({chord:b.dataset.c3,view:'close'});return}
+  if(b=t.closest('[data-ckl]')){open3D({chord:b.dataset.ckl,view:'close'});setTimeout(()=>ckStart($('#ckStudio')),500);return}
   if(b=t.closest('[data-go]')){location.hash=b.dataset.go.slice(1);return}
   if(b=t.closest('[data-stage]')){e.preventDefault();if(location.hash!=='#learn')location.hash='learn';requestAnimationFrame(()=>document.getElementById('stage-'+b.dataset.stage).scrollIntoView());return}
   if(t.closest('[data-tab]')){const c=ctx();[[1,3],[2,2],[3,0],[4,1],[5,0]].forEach((p,k)=>pluck(mf(OPEN[p[0]]+p[1]),c.currentTime+.05+k*.4,2,.35));return}

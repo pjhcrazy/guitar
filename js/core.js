@@ -74,3 +74,9 @@ const Audio1={stoppers:{},reg(k,fn){this.stoppers[k]=fn},stopAll(except){Object.
 /* ---------- 練習時間紀錄 ---------- */
 let LOG=store.get('gq-log',{});
 function addMin(m){if(!(m>0))return;const k=today();LOG[k]=(LOG[k]||0)+m;store.set('gq-log',LOG);if(window.renderLog)renderLog()}
+
+/* 譜上的和弦名稱 → 和弦庫裡的和弦；找不到回傳 null */
+function resolveChord(n){if(!n)return null;n=String(n).trim();if(CH[n])return n;if(ALIAS[n])return ALIAS[n];
+  const base=n.split('/')[0];if(CH[base])return base;if(ALIAS[base])return ALIAS[base];
+  const m=base.match(/^([A-G][#b]?)(m(?!aj))?/);if(m){const t=m[1]+(m[2]||'');if(CH[t])return t;if(ALIAS[t])return ALIAS[t]}
+  return null}

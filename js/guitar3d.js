@@ -71,35 +71,53 @@ function initG3(){
   const fretNums=new T.Group();[1,2,3,4,5,7,9,12].forEach(n=>{const s=label(String(n),{bg:'#00000000',fg:'#d8c9b8',size:1.3});s.position.set(fmid(n),-4.1,1.3);fretNums.add(s)});root.add(fretNums);
   const parts=new T.Group();[['琴頭',-12,0,4],['上弦枕',-.3,-5.6,2.5],['琴格（品）',fmid(5),-5.8,2.5],['琴頸',fmid(9),5.6,1],['音孔',50,-2.5,3],['琴橋',66,10.5,2],['琴身',76,-12,2],['第 6 弦（最粗）',24,-4.6,4.5],['第 1 弦（最細）',24,4.8,4.5]]
     .forEach(([t,x,y,z])=>{const s=label(t,{bg:'#ff7a3dee',fg:'#1b0d05',size:1.9});s.position.set(x,y,z);parts.add(s)});parts.visible=false;root.add(parts);
-  /* hands */
+  /* hands：先算出手的「版面」，再畫出來；換和弦時在兩個版面之間補間 */
   const skin=new T.MeshStandardMaterial({color:0xf0c4a2,roughness:.6,transparent:true,opacity:.42,depthWrite:false});
+  const tipM={},ringM=new T.MeshBasicMaterial({color:0xffffff}),thumbM=new T.MeshStandardMaterial({color:FC.T});
+  [1,2,3,4].forEach(j=>tipM[j]=new T.MeshStandardMaterial({color:FC[j],emissive:FC[j],emissiveIntensity:.25}));
+  const lblCache={};function clabel(txt,o){const k=txt+'|'+(o&&o.bg);if(!lblCache[k])lblCache[k]=label(txt,o).material;const sp=new T.Sprite(lblCache[k]);const s=o&&o.size||1.6,img=lblCache[k].map.image;sp.scale.set(s*img.width/64,s,1);sp.renderOrder=10;return sp}
   let leftG=new T.Group(),rightG=new T.Group();root.add(leftG);root.add(rightG);
   function tube(points,r){return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,r,10,false),skin)}
   function ball(p,r,mat){const m=new T.Mesh(new T.SphereGeometry(r,20,14),mat);m.position.copy(p);return m}
-  function dispose(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
+  function dispose(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   const V=(x,y,z)=>new T.Vector3(x,y,z);
-  function buildLeft(){
-    root.remove(leftG);dispose(leftG);leftG=new T.Group();root.add(leftG);
-    const c=G3.chord&&CH[G3.chord];
+  const samp=pts=>new T.CatmullRomCurve3(pts).getPoints(6);
+  function layoutFor(name){
+    const c=name&&CH[name];
     const used=c?c.f.map((f,i)=>({f,i,g:c.g[i]})).filter(o=>o.f>0):[];
     const hf=used.length?Math.min(...used.map(o=>o.f)):1;
     const kx=j=>fmid(hf+j-1),px=(kx(1)+kx(4))/2;
-    const palm=ball(V(px,5.1,-1.6),1,skin);palm.scale.set(3.4,1.6,2.3);leftG.add(palm);
-    const thumbTip=V(fmid(hf)+.6,-.9,-2.55);leftG.add(tube([V(px-1.5,4.4,-2.2),V(px-1,1.8,-3.1),thumbTip],.55));
-    leftG.add(ball(thumbTip,.55,new T.MeshStandardMaterial({color:FC.T})));
-    for(let j=1;j<=4;j++){
-      const mine=used.filter(o=>o.g===j);const xk=kx(j);let tip,pts;
-      if(c&&c.barre&&j===1){const xb=tipX(c.barre),z=sZ(xb)+.32;tip=V(xb,sY(0,xb)-.2,z);pts=[V(xk,4.6,-.9),V(xb,3.7,.6),V(xb,2.4,1.9),V(xb,0,z+.05),tip];
-        const bar=rod(V(xb,sY(0,xb)-.3,z),V(xb,sY(5,xb)+.3,z),.36,new T.MeshStandardMaterial({color:FC[1]}),14);leftG.add(bar)}
-      else if(mine.length){const o=mine.sort((a,b)=>a.i-b.i)[0],xt=tipX(o.f),yt=sY(o.i,xt),zt=sZ(xt)+.38;tip=V(xt,yt,zt);pts=[V(xk,4.6,-.9),V(xk,3.7,.7),V((xk+xt)/2,(3.4+yt)/2+.4,zt+2.2),tip]}
-      else{tip=V(xk,2.4,3.1);pts=[V(xk,4.6,-.9),V(xk,3.8,.9),V(xk,3.1,2.6),tip]}
-      leftG.add(tube(pts,.46));
-      if(mine.length||(c&&c.barre&&j===1)){leftG.add(ball(tip,.5,new T.MeshStandardMaterial({color:FC[j],emissive:FC[j],emissiveIntensity:.25})));
-        const lb=label(String(j),{bg:FC[j],fg:FT[j],size:1.5});lb.position.copy(tip).add(V(0,0,1.5));leftG.add(lb)}
-    }
-    const tl=label('拇指在琴頸後面',{bg:'#000000b0',size:1.3});tl.position.copy(thumbTip).add(V(-4.5,-2.2,-1.6));leftG.add(tl);
-    leftG.visible=G3.left&&!!c;
-  }
+    const Lo={c,palm:V(px,5.1,-1.6),thumb:samp([V(px-1.5,4.4,-2.2),V(px-1,1.8,-3.1),V(fmid(hf)+.6,-.9,-2.55)]),fingers:[],bar:null};
+    for(let j=1;j<=4;j++){const mine=used.filter(o=>o.g===j).sort((a,b)=>a.i-b.i),xk=kx(j);let pts,key=null,show=false;
+      if(c&&c.barre&&j===1){const xb=tipX(c.barre),z=sZ(xb)+.32;pts=[V(xk,4.6,-.9),V(xb,3.7,.6),V(xb,2.4,1.9),V(xb,0,z+.05),V(xb,sY(0,xb)-.2,z)];
+        Lo.bar=[V(xb,sY(0,xb)-.3,z),V(xb,sY(5,xb)+.3,z)];show=true;key='b'+c.barre}
+      else if(mine.length){const o=mine[0],xt=tipX(o.f),yt=sY(o.i,xt),zt=sZ(xt)+.38;pts=[V(xk,4.6,-.9),V(xk,3.7,.7),V((xk+xt)/2,(3.4+yt)/2+.4,zt+2.2),V(xt,yt,zt)];show=true;key=o.i+':'+o.f}
+      else pts=[V(xk,4.6,-.9),V(xk,3.8,.9),V(xk,3.1,2.6),V(xk,2.4,3.1)];
+      Lo.fingers.push({j,pts:samp(pts),show,key})}
+    return Lo}
+  function lerpL(a,b,e){const lv=(p,q)=>p.clone().lerp(q,e);
+    return {c:e<.5?a.c:b.c,palm:lv(a.palm,b.palm),thumb:a.thumb.map((p,i)=>lv(p,b.thumb[i])),bar:e<.5?a.bar:b.bar,
+      fingers:a.fingers.map((f,k)=>({j:f.j,pts:f.pts.map((p,i)=>lv(p,b.fingers[k].pts[i])),show:e<.5?f.show:b.fingers[k].show,key:null}))}}
+  let curL=null,leftTw=null,anchors=new Set();
+  function drawLeft(Lo,final){
+    root.remove(leftG);dispose(leftG);leftG=new T.Group();root.add(leftG);
+    const palm=ball(Lo.palm,1,skin);palm.scale.set(3.4,1.6,2.3);leftG.add(palm);
+    const tt=Lo.thumb[Lo.thumb.length-1];leftG.add(tube(Lo.thumb,.55));leftG.add(ball(tt,.55,thumbM));
+    if(Lo.bar)leftG.add(rod(Lo.bar[0],Lo.bar[1],.36,tipM[1],14));
+    Lo.fingers.forEach(f=>{leftG.add(tube(f.pts,.46));const tip=f.pts[f.pts.length-1];
+      if(f.show){leftG.add(ball(tip,.5,tipM[f.j]));if(final){const lb=clabel(String(f.j),{bg:FC[f.j],fg:FT[f.j],size:1.5});lb.position.copy(tip).add(V(0,0,1.5));leftG.add(lb)}
+        if(final&&anchors.has(f.j)){const r=new T.Mesh(new T.TorusGeometry(.85,.09,8,32),ringM);r.position.copy(tip);leftG.add(r);const a=clabel('不用動',{bg:'#ffffffee',fg:'#1b0d05',size:1.2});a.position.copy(tip).add(V(0,1.6,1.4));leftG.add(a)}}});
+    if(final){const tl=clabel('拇指在琴頸後面',{bg:'#000000b0',size:1.3});tl.position.copy(tt).add(V(-4.5,-2.2,-1.6));leftG.add(tl)}
+    leftG.visible=G3.left&&!!Lo.c}
+  function buildLeft(animate){
+    const nl=layoutFor(G3.chord);
+    anchors=new Set();if(curL&&curL.c&&nl.c)nl.fingers.forEach((f,k)=>{if(f.key&&f.key===curL.fingers[k].key)anchors.add(f.j)});
+    if(animate&&curL&&curL.c&&nl.c&&G3.active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){leftTw={from:curL,to:nl,t0:performance.now()}}
+    else{leftTw=null;drawLeft(nl,true)}
+    curL=nl}
+  /* 逐弦檢查用的弦線標示 */
+  const markM={now:new T.MeshBasicMaterial({color:0xff7a3d,transparent:true,opacity:.7,depthWrite:false}),ok:new T.MeshBasicMaterial({color:0x1fa36a,transparent:true,opacity:.7,depthWrite:false}),bad:new T.MeshBasicMaterial({color:0xe5484d,transparent:true,opacity:.8,depthWrite:false})};
+  const marks=[];for(let i=0;i<6;i++){const m=rod(V(0,sY(i,0),sZ(0)),V(L,sY(i,L),sZ(L)),.17,markM.now,8);m.visible=false;root.add(m);marks.push(m)}
   function buildRight(){
     root.remove(rightG);dispose(rightG);rightG=new T.Group();root.add(rightG);
     rightG.add(tube([V(84,-27,3.2),V(70,-17,4.6),V(59,-8,5.4)],1.6));
@@ -157,12 +175,15 @@ function initG3(){
   function frame(now){if(!G3.active)return;requestAnimationFrame(frame);
     if(tween){const k=Math.min(1,(now-tween.t0)/800),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;cam.position.lerpVectors(tween.p0,tween.p,e);cs.tg.lerpVectors(tween.t0v,tween.t,e);cam.up.lerpVectors(tween.u0,tween.u,e).normalize();cam.lookAt(cs.tg);
       if(k>=1){setFrom(tween.p,tween.t,tween.u);applyCam();tween=null}}
+    if(leftTw){const k=Math.min(1,(now-leftTw.t0)/450),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;if(k>=1){drawLeft(leftTw.to,true);leftTw=null}else drawLeft(lerpL(leftTw.from,leftTw.to,e),false)}
     strings.forEach((s,i)=>{const v=G3.vib[i],t=(now-v.t)/1000,env=t<2.5?Math.exp(-t*2.2):0;const k=1+env*(5-i*.4)*(.6+.4*Math.sin(now*.09));s.scale.set(k,1,k)});
     const st=(now-G3.strumT)/1000;rightG.position.y=st>=0&&st<.35?Math.sin(st/.35*Math.PI)*-3.5:0;
     renderer.render(scene,cam)}
   G3.mount=(id,view)=>{const nh=document.getElementById(id),moved=nh!==host;host=nh;host.prepend(el);ro.disconnect();ro.observe(host);size();if(view)goView(view,!G3.active||moved);if(!G3.active){G3.active=true;requestAnimationFrame(frame)}};
   G3.stop=()=>{G3.active=false};
-  G3.setChord=n=>{G3.chord=n;buildLeft()};
+  G3.setChord=(n,o={})=>{const prev=G3.chord;G3.chord=n;if(o.keepMarks!==true)G3.mark();buildLeft(o.animate!==false&&prev!==n)};
+  G3.anchors=()=>[...anchors];
+  G3.mark=(i,st)=>{if(i===undefined){marks.forEach(m=>m.visible=false);return}const m=marks[i];if(!st){m.visible=false;return}m.material=markM[st];m.visible=true};
   G3.set=o=>{Object.assign(G3,o);leftG.visible=G3.left&&!!G3.chord;rightG.visible=G3.right;parts.visible=G3.labels};
   G3.go=goView;
   G3.host=()=>host&&host.id;

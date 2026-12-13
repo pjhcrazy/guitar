@@ -276,3 +276,18 @@ html.stand .view.on{zoom:1.22}
 .durs label{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:14px}
 .durs input{width:4.2em;font:inherit;font-size:16px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--paper);color:var(--ink)}
 textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+/* v4：換和弦說明、逐弦檢查、自己加歌 */
+.trans{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:15px}
+.ck{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:6px}
+.ck li{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px}
+.ck li i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;background:var(--line)}
+.ck li.cur{box-shadow:0 0 0 2px var(--acc) inset}.ck li.cur i{background:var(--acc);color:var(--accink)}
+.ck li.ok i{background:var(--ok);color:#fff}.ck li.bad i{background:var(--bad);color:#fff}
+.ck li small{color:var(--mut)}.ck li.bad small{color:light-dark(#b8332f,#ff8a86)}
+.ck-now{font-size:20px;margin:4px 0}.ck-now b{color:light-dark(#c4501a,var(--acc))}
+.ck-sum{font-weight:700;margin:4px 0}.ck-sum.ok{color:var(--ok)}.ck-sum.bad{color:var(--bad)}
+.edf{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:10px 0}
+.edf label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.edf input,.edf select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);color:var(--ink)}
+#edTx{min-height:220px;font-size:15px;margin-bottom:10px}
+code{font-size:.92em;background:var(--bg);padding:1px 5px;border-radius:5px}

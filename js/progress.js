@@ -57,7 +57,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rdel
   delArm=null;await RecDB.del(id);renderRecs()});
 
 /* ---------- 備份與匯入 ---------- */
-const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart'];
+const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs'];
 function backupText(){const o={app:'xianqi',v:3,date:today()};BK.forEach(k=>o[k]=store.get(k,null));return JSON.stringify(o)}
 function initBackup(){
   $('#bkDown').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='xianqi-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('已下載備份檔（如果沒反應，請用「複製備份文字」）')}catch(e){toast('無法下載，請用「複製備份文字」')}});
