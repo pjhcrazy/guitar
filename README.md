@@ -11,7 +11,8 @@ index.html            頁面骨架
 css/app.css           所有樣式
 js/data.js            ★ 內容資料：和弦、課程、練習曲、刷法、常見問題、名詞
 js/core.js            共用工具：儲存、聲音合成、和弦圖、螢幕常亮
-js/guitar3d.js        3D 吉他（three.js r128）
+js/guitar3d.js        3D 吉他
+js/vendor/three.min.js three.js r128（MIT 授權，授權書在 three-LICENSE.txt），放在本地不依賴外部網站
 js/metro.js           共用節拍引擎
 js/tools.js           調音器、節拍器、跟拍換和弦、刷法練習器、一分鐘測驗
 js/songs.js           練習曲播放器
@@ -29,7 +30,8 @@ sw.js / manifest.webmanifest / icon-*.png   讓網站可以安裝到手機、離
   ```js
   'Em7':{f:[0,2,0,0,0,0],g:[0,2,0,0,0,0],lv:'七和弦'},
   ```
-- **加練習曲**：在 `SONGS` 裡照現有格式加一筆。和弦伴奏用 `bars`（每小節的和弦），單音旋律用 `notes`（`nn(弦, 格, 拍數)`）。請只放公有領域的作品。
+- **加練習曲**：在 `SONGS` 裡照現有格式加一筆。和弦伴奏用 `bars`（每小節的和弦），單音旋律用 `notes`（`nn(弦, 格, 拍數)`）。
+  ⚠️ **只能放公有領域（作者過世超過 50 年的傳統曲、民謠）或你自己寫的歌。** 流行歌的歌詞、和弦譜都有版權，放進 `data.js` 就等於在網路上公開散布。想練流行歌，請用網站上的「自己加歌」，那只會存在你自己的瀏覽器裡。
 - **改課程文字**：在 `LS` 裡改。
 - **譜上的和弦名稱對不到**：在 `ALIAS` 裡加一行，例如 `'Fmaj':'F 簡易'`，自己加歌時就認得。
 
@@ -50,7 +52,7 @@ sw.js / manifest.webmanifest / icon-*.png   讓網站可以安裝到手機、離
 
 ## 在自己電腦上直接開
 
-雙擊 `index.html` 就能用。3D 吉他需要網路來載入 three.js；麥克風在部分瀏覽器的本機檔案模式下可能被擋，放到 GitHub Pages 最穩定。
+雙擊 `index.html` 就能用，3D 吉他也不需要網路；麥克風在部分瀏覽器的本機檔案模式下可能被擋，放到 GitHub Pages 最穩定。
 
 ## 快捷鍵與翻頁踏板
 
@@ -67,3 +69,19 @@ sw.js / manifest.webmanifest / icon-*.png   讓網站可以安裝到手機、離
 ## 資料存在哪裡
 
 課程進度、練習紀錄、設定存在瀏覽器的 localStorage，錄音存在 IndexedDB，都不會上傳。換手機或清瀏覽器前，到「設定 → 備份與匯入」先備份。
+
+## 修改後的檢查
+
+```
+pip install playwright && playwright install chromium
+python tests/smoke.py
+```
+
+會打開每個頁面、按主要功能，確認沒有 JavaScript 錯誤，最後顯示「全部通過」。改完程式後跑一次，比較不會改壞別的地方。
+
+## 隱私與資料
+
+- 沒有伺服器、沒有帳號、不收集資料。所有紀錄都存在使用者自己的瀏覽器（localStorage、IndexedDB）。
+- 麥克風只在裝置上即時分析，除了使用者自己按「錄音」，不會錄下聲音。
+- 外部連線只有 Google Fonts（字型）。
+- iPhone Safari 超過 7 天沒開網站可能清掉資料，網站會提醒使用者加到主畫面並備份。

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <div class="app">
@@ -176,6 +176,7 @@
       <div class="ctrl"><button class="pri" type="button" id="pwaBtn" hidden>安裝弦起</button></div></div>
     <div class="card prefs" style="grid-column:1/-1"><h3>備份與匯入</h3>
       <p class="hint" style="margin:0">課程進度、練習紀錄、測驗成績和設定都可以備份（錄音不包含在內）。換手機或清瀏覽器之前，先備份一次。</p>
+      <p class="hint" id="bkState" style="margin:6px 0 0"></p>
       <div class="ctrl"><button class="pri" type="button" id="bkDown">下載備份檔</button><button type="button" id="bkCopy">複製備份文字</button></div>
       <textarea id="bkIn" placeholder="把備份文字貼在這裡，再按「匯入備份」" aria-label="備份文字"></textarea>
       <div class="ctrl"><button type="button" id="bkLoad">匯入備份</button><button type="button" id="resetAll">清除所有紀錄</button></div></div>
@@ -188,12 +189,18 @@
     <div class="card faq"><h3>新手常見問題</h3><div id="faqList"></div></div>
     <div class="card"><h3>名詞小辭典</h3><dl class="words" id="wordList"></dl></div>
   </div>
+  <div class="card priv" style="margin-top:16px"><h3>隱私說明</h3>
+    <p><b>麥克風：</b>調音器、逐弦檢查、節奏測試、和弦判斷、音階與推弦檢查都只在你的裝置上即時分析聲音，不會錄下，也不會傳到任何地方。只有你自己按「錄音」時才會錄，錄音存在這個瀏覽器裡，不會上傳。</p>
+    <p><b>練習紀錄：</b>進度、紀錄、自己加的歌都只存在這個瀏覽器裡，這個網站沒有伺服器、沒有帳號，也不會收集任何資料。</p>
+    <p><b>外部服務：</b>網站放在 GitHub Pages，字型來自 Google Fonts。和一般網站一樣，它們會收到你的 IP 位址等連線資訊。</p>
+    <p><b>自己加的歌：</b>只存在你的瀏覽器，不會公開。請只拿來自己練習，不要把有版權的歌詞或譜分享出去。</p></div>
 </section>
 
 </main>
 </div>
 
 <div id="tour" role="dialog" aria-label="新手導覽"></div>
+<div id="nudge" role="status" hidden></div>
 <div id="keyHelp" role="dialog" aria-label="快捷鍵說明"><div class="card"><h3>快捷鍵與翻頁踏板</h3>
   <table><tbody>
     <tr><td><span class="kbd">空白鍵</span></td><td>今日練習：暫停／繼續<br>練習曲：播放／停止<br>3D 吉他：刷一下<br>一分鐘測驗中：換到了</td></tr>
@@ -203,19 +210,19 @@
     <tr><td><span class="kbd">?</span></td><td>開關這個說明</td></tr></tbody></table>
   <div class="ctrl" style="margin-top:12px"><button class="pri" type="button" data-closekey="1">知道了</button></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=14"></script>
-<script src="js/core.js?v=14"></script>
-<script src="js/guitar3d.js?v=14"></script>
-<script src="js/metro.js?v=14"></script>
-<script src="js/tools.js?v=14"></script>
-<script src="js/songs.js?v=14"></script>
-<script src="js/practice.js?v=14"></script>
-<script src="js/progress.js?v=14"></script>
-<script src="js/check.js?v=14"></script>
-<script src="js/rhythm.js?v=14"></script>
-<script src="js/advanced.js?v=14"></script>
-<script src="js/skills.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/vendor/three.min.js?v=r128"></script>
+<script src="js/data.js?v=15"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/guitar3d.js?v=15"></script>
+<script src="js/metro.js?v=15"></script>
+<script src="js/tools.js?v=15"></script>
+<script src="js/songs.js?v=15"></script>
+<script src="js/practice.js?v=15"></script>
+<script src="js/progress.js?v=15"></script>
+<script src="js/check.js?v=15"></script>
+<script src="js/rhythm.js?v=15"></script>
+<script src="js/advanced.js?v=15"></script>
+<script src="js/skills.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

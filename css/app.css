@@ -342,3 +342,8 @@ html[data-lvl=basic] .adv-only{display:none!important}
 .tapbtn{width:100%;min-height:96px;font-size:30px;font-weight:900;margin:8px 0;display:grid;place-items:center;align-content:center;line-height:1.1}
 .tapbtn small{font-size:14px;font-weight:500;display:block}
 .tapbpm{text-align:center;margin:0 0 8px;color:var(--mut)}.tapbpm b{color:var(--ink);font-size:22px}
+
+/* v15 提醒列、隱私 */
+#nudge{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;width:min(640px,calc(100vw - 24px));display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#ddd);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;line-height:1.5}
+#nudge[hidden]{display:none}#nudge .ctrl{margin:0}
+.priv p{margin:.4em 0;line-height:1.7}

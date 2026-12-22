@@ -64,9 +64,21 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rdel
 /* ---------- 備份與匯入 ---------- */
 const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned','gq-skill','gq-ear','gq-tour'];
 function backupText(){const o={app:'xianqi',v:3,date:today()};BK.forEach(k=>o[k]=store.get(k,null));return JSON.stringify(o)}
-function initBackup(){
-  $('#bkDown').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='xianqi-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('已下載備份檔（如果沒反應，請用「複製備份文字」）')}catch(e){toast('無法下載，請用「複製備份文字」')}});
-  $('#bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backupText());toast('備份文字已複製，貼到記事本存起來')}catch(e){$('#bkIn').value=backupText();toast('無法自動複製，已把備份文字放進下面的框框，請手動複製')}});
+function markBk(){store.set('gq-lastbk',Date.now());bkState()}
+function hasData(){return (store.get('gq-done2',[])||[]).length>0||Object.keys(store.get('gq-log',{})||{}).length>0||(store.get('gq-mysongs',[])||[]).length>0}
+async function bkState(){const el=$('#bkState');if(!el)return;let p=null;try{if(navigator.storage&&navigator.storage.persisted)p=await navigator.storage.persisted()}catch(e){}
+  const t=store.get('gq-lastbk',0),d=t?Math.floor((Date.now()-t)/864e5):null;
+  el.innerHTML=(t?`上次備份：${d===0?'今天':d+' 天前'}`:'還沒備份過')+'　·　'+(p?'瀏覽器已同意長期保存資料':IS_IOS&&!IS_APP?'<b>iPhone 提醒：</b>用 Safari 開、超過 7 天沒打開，資料可能被自動清掉。建議「分享 → 加入主畫面」，從主畫面開就不會被清':'瀏覽器沒有保證長期保存，記得定期備份')}
+/* 久沒備份、或 iPhone Safari 沒加到主畫面，溫和提醒一次 */
+function nudge(html,key){const n=$('#nudge');if(!n||sessionStorage.getItem('gq-nudged'))return;try{sessionStorage.setItem('gq-nudged','1')}catch(e){}
+  n.innerHTML=`<span>${html}</span><span class="ctrl"><button class="pri" type="button" data-nudge="go">去備份</button><button type="button" data-nudge="later">之後再說</button></span>`;n.hidden=false;
+  n.onclick=e=>{const b=e.target.closest('[data-nudge]');if(!b)return;n.hidden=true;store.set('gq-nudge-'+key,Date.now());if(b.dataset.nudge==='go'){location.hash='#prefs';setTimeout(()=>{const k=$('#bkState');if(k)k.scrollIntoView({behavior:'smooth',block:'center'})},250)}}}
+function backupNudge(){if(!hasData())return;const now=Date.now(),t=store.get('gq-lastbk',0),snooze=k=>now-store.get('gq-nudge-'+k,0)<7*864e5;
+  if(IS_IOS&&!IS_APP&&!snooze('ios'))return nudge('用 iPhone Safari 練習時，超過 7 天沒打開網站，紀錄可能被 Safari 自動清掉。建議加到主畫面，並先備份一次。','ios');
+  if(now-t>14*864e5&&!snooze('bk'))nudge(t?'已經超過兩週沒備份練習紀錄了。':'你的練習紀錄只存在這個瀏覽器裡，建議備份一次，換手機或清除資料時才不會不見。','bk')}
+function initBackup(){askPersist().then(bkState);setTimeout(backupNudge,2500);
+  $('#bkDown').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download='xianqi-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();markBk();toast('已下載備份檔（如果沒反應，請用「複製備份文字」）')}catch(e){toast('無法下載，請用「複製備份文字」')}});
+  $('#bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backupText());markBk();toast('備份文字已複製，貼到記事本存起來')}catch(e){$('#bkIn').value=backupText();toast('無法自動複製，已把備份文字放進下面的框框，請手動複製')}});
   let arm=false;
   $('#bkLoad').addEventListener('click',()=>{let o;try{o=JSON.parse($('#bkIn').value)}catch(e){toast('看不懂這段文字，請貼上完整的備份');return}
     if(o.app!=='xianqi'){toast('這不是弦起的備份');return}

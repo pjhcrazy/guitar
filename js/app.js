@@ -54,11 +54,17 @@ function autoOk(i){const a=AUTO[i];if(!a)return false;
   if(a.k==='rhythm')return RHY.some(r=>r.bpm>=a.bpm&&r.mean<=a.ms&&r.miss===0);
   if(a.k==='ca')return a.labels.some(l=>(CAH[l]||[]).some(x=>x.mic&&x.streak>=a.n&&x.every<=a.every&&x.bpm>=a.bpm));
   if(a.k==='bend')return !!SKP.bend;if(a.k==='scale')return !!SKP[a.id];if(a.k==='ear')return (EARS[a.lv]||0)>=a.n;return false}
-function autoEval(){let got=[];Object.keys(AUTO).forEach(k=>{const i=+k;if(!done.includes(i)&&autoOk(i)){done.push(i);got.push(i)}});
-  if(got.length){store.set('gq-done2',done);renderGuide();toast(`第 ${got.map(i=>i+1).join('、')} 課自動過關！`);chime()}}
+/* 麥克風判斷可能被環境噪音或喇叭聲誤導，所以達成條件後先問，不直接打勾 */
+function autoEval(){const asked=store.get('gq-autoask',[]);const got=Object.keys(AUTO).map(Number).filter(i=>!done.includes(i)&&!asked.includes(i)&&autoOk(i));
+  if(!got.length)return;store.set('gq-autoask',asked.concat(got));renderGuide();chime();
+  const n=$('#nudge');if(!n)return;n.innerHTML=`<span>第 ${got.map(i=>i+1).join('、')} 課達成自動過關條件。你自己覺得真的會了嗎？</span><span class="ctrl"><button class="pri" type="button" data-autoyes="${got.join(',')}">會了，打勾</button><button type="button" data-autono="1">再練練</button></span>`;n.hidden=false}
+function autoMark(ids){ids.forEach(i=>{if(!done.includes(i))done.push(i)});store.set('gq-done2',done);renderGuide();toast(`第 ${ids.map(i=>i+1).join('、')} 課完成！`)}
+document.addEventListener('click',e=>{const y=e.target.closest('[data-autoyes]'),no=e.target.closest('[data-autono]'),one=e.target.closest('[data-automark]');
+  if(y){autoMark(y.dataset.autoyes.split(',').map(Number));$('#nudge').hidden=true}else if(no){$('#nudge').hidden=true;toast('好，課程頁上隨時可以自己打勾')}else if(one)autoMark([+one.dataset.automark])});
 function autoHTML(i){const a=AUTO[i];if(!a)return '';const ok=autoOk(i);
   const btn=a.k==='check'?a.chords.map(c=>`<button type="button" data-ckl="${esc(c)}">逐弦檢查 ${esc(c)}</button>`).join(''):(a.k==='bend'||a.k==='scale')?`<button type="button" data-l3="${i}">去測試</button>`:`<button type="button" data-go="${a.go}" data-scroll="${a.k}">去測試</button>`;
-  return `<div class="auto ${ok?'ok':''}"><span><b>${ok?'✓ 已達成自動過關條件':'自動過關條件'}</b>　${esc(a.t)}${a.k==='check'?'　'+a.chords.map(c=>CKP[c]?`<span class="okc">${esc(c)} ✓</span>`:`<span class="hint">${esc(c)} 還沒通過</span>`).join(' '):''}</span><span class="ctrl">${btn}</span></div>`}
+  const mk=ok&&!done.includes(i)?`<button class="pri" type="button" data-automark="${i}">我會了，打勾</button>`:'';
+  return `<div class="auto ${ok?'ok':''}"><span><b>${ok?'✓ 已達成自動過關條件':'自動過關條件'}</b>　${esc(a.t)}${a.k==='check'?'　'+a.chords.map(c=>CKP[c]?`<span class="okc">${esc(c)} ✓</span>`:`<span class="hint">${esc(c)} 還沒通過</span>`).join(' '):''}</span><span class="ctrl">${mk}${btn}</span></div>`}
 
 /* ---------- 3D 指法面板 ---------- */
 const PICKFLAT=Object.values(PICK).flat();

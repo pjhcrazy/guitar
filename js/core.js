@@ -12,7 +12,15 @@ const savePref=()=>store.set('gq-pref',PREF);
 
 /* ---------- 聲音 ---------- */
 let AC=null;
-const ctx=()=>{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)()}if(AC.state==='suspended')AC.resume();return AC};
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+/* iPhone 的靜音開關會把網頁聲音關掉；新版 Safari 可以設定成「播放」類型而不受影響 */
+const ctx=()=>{if(!AC){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(IS_IOS&&!navigator.audioSession&&!sessionStorage.getItem('gq-mute-hint')){try{sessionStorage.setItem('gq-mute-hint','1')}catch(e){}setTimeout(()=>toast('聽不到聲音的話，檢查 iPhone 側邊的靜音開關'),300)}}
+  if(AC.state==='suspended')AC.resume();return AC};
+/* 請瀏覽器長期保存這個網站的資料（避免被自動清掉） */
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}}
+const PRIV_MIC='聲音只在你的裝置上即時分析，不會錄下或上傳。';
 const OPEN=[40,45,50,55,59,64];
 const mf=m=>440*2**((m-69)/12);
 function pluck(freq,t,dur=2,vol=.35){

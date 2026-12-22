@@ -56,7 +56,7 @@ function mountSong(box,id,o={}){
     if(s.style==='shuffle'){strum(fr,t,.2,SP.srcs);strum(fr,t+bt*2/3,.15,SP.srcs,true);return}
     strum(fr,t,e.k===0?.24:.16,SP.srcs)}
   let bar=0,barT=0,endAt=0,first=0,last=nb-1;
-  function tick(){const c=ctx();
+  function tick(){const c=ctx();if(!endAt&&barT<c.currentTime-.05){barT=c.currentTime+.05;SP.marks=[]}
     while(!endAt&&barT<c.currentTime+.3){const bt=60/st.bpmNow;
       barEvents(bar).forEach(e=>{const t=barT+e.off*bt;fire(e,t);if(e.ch&&(e.k===0||e.ch!==barEvents(bar)[e.k-1].ch)&&resolveChord(e.ch))SP.marks.push({t:t-bt,ch:resolveChord(e.ch)})});
       SP.marks.push({t:barT,bar,bpm:st.bpmNow});barT+=s.beats*bt;bar++;
