@@ -336,3 +336,9 @@ html[data-lvl=basic] .adv-only{display:none!important}
 .lvl button.on{background:var(--acc);color:var(--accink)}
 @media(max-width:900px){.lvl{margin:0 8px 0 0;flex:none;display:flex}.lvl button{min-height:32px;padding:0 10px}}
 .cpo{display:inline-block;color:light-dark(#c4501a,var(--acc));font-size:15px;margin-right:1.1em;padding-top:1.35em}
+/* v14：跟著原曲點和弦 */
+.tapbox{background:var(--bg);border-radius:14px;padding:16px;margin-top:14px}
+.tapbox h4{margin:0 0 4px;font-size:17px}
+.tapbtn{width:100%;min-height:96px;font-size:30px;font-weight:900;margin:8px 0;display:grid;place-items:center;align-content:center;line-height:1.1}
+.tapbtn small{font-size:14px;font-weight:500;display:block}
+.tapbpm{text-align:center;margin:0 0 8px;color:var(--mut)}.tapbpm b{color:var(--ink);font-size:22px}
