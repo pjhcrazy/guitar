@@ -7,7 +7,7 @@ function tabText(s){const names=['e','B','G','D','A','E'],out=[];
     s.notes.slice(r,r+4).forEach(bar=>{bar.forEach(([st,f,d])=>{const w=Math.max(String(f).length+1,Math.round(d*3));for(let i=0;i<6;i++)Ls[i]+=(i===st-1?String(f):'-'.repeat(String(f).length)).padEnd(w,'-')});for(let i=0;i<6;i++)Ls[i]+='-|'});
     out.push(Ls.join('\n'))}return out.join('\n\n')}
 const cpLine=l=>{const parts=l.split(/\[([^\]]+)\]/);let h=parts[0]?`<span class="cp"><b></b>${esc(parts[0])}</span>`:'';
-  for(let i=1;i<parts.length;i+=2)h+=`<span class="cp"><b>${esc(parts[i])}</b>${esc(parts[i+1]||' ')}</span>`;return `<p>${h}</p>`};
+  for(let i=1;i<parts.length;i+=2){const tx=parts[i+1]||'';h+=isChordTok(parts[i].trim())?(tx.trim()?`<span class="cp"><b>${esc(parts[i])}</b>${esc(tx)}</span>`:`<b class="cpo">${esc(parts[i])}</b>`):`<span class="cp"><b></b>${esc('['+parts[i]+']'+tx)}</span>`}return `<p>${h}</p>`};
 
 let curSong='twinkle',songCtl=null;
 const SP={on:false,timer:null,srcs:[],marks:[]};
@@ -85,29 +85,39 @@ function renderSongs(){
 }
 
 /* ---------- 自己加歌：貼上吉他譜，自動整理成小節 ---------- */
-const CHORD_RE=/^[A-G](#|b)?(maj7|maj9|maj|M7|m7b5|m7|m9|m6|min|m|dim7|dim|aug|sus2|sus4|sus|add9|add2|7sus4|7|9|6|11|13)*(\/[A-G](#|b)?)?$/;
+const CHORD_RE=/^[A-G](#|b)?(maj7|maj9|maj|M7|M9|m7b5|m7-5|m7\+5|m7|m9|m6|m11|min|m|dim7|dim|°|aug|\+|sus2|sus4|sus|add9|add2|add11|7sus4|7sus2|7b9|7#9|7-9|7\+9|7b5|7-5|7#5|7\+5|-5|\+5|7|9|6|11|13|\((?:add)?[#b+\-]?\d+\))*(\/[A-G](#|b)?)?$/;
 const isChordTok=t=>CHORD_RE.test(t);
+/* 和弦行裡可以忽略的記號：反覆次數、休止、斜線、N.C. */
+const isSkipTok=t=>/^(\(?[x×*]\d+\)?|\d+[x×]|N\.?C\.?|%|-|\/|\.|\|)$/i.test(t);
+/* 段落標籤：前奏：、Intro:、【主歌】、[Chorus] */
+const SEC='intro|verse|chorus|bridge|outro|interlude|pre-?chorus|solo|ending|前奏|主歌|副歌|間奏|尾奏|橋段|導歌|結尾|尾聲';
+const LABEL_RE=new RegExp('^(【[^】]{1,10}】|\\[(?:'+SEC+')[^\\]]{0,6}\\]|[^\\s|:\\[\\]]{1,10}[:]|(?:'+SEC+')\\d*(?=\\s|\\||$))\\s*','i');
+/* 簡譜（數字譜）行：只有數字、小節線和記號，網站用不到，直接略過 */
+const isJianpu=t=>/\d/.test(t)&&/^[\d\s|.·\-_^#b()（）'’,~·]+$/.test(t);
 /* 中日韓全形字在等寬排版裡佔兩格，換算和弦對到歌詞的第幾個字 */
 const wide=ch=>/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch);
 function colIdx(L,col){let w=0,i=0;for(;i<L.length;i++){if(w>=col)return i;w+=wide(L[i])?2:1}return col-w+L.length}
 function parseSheet(text,beats,per){
-  const lines=text.replace(/\t/g,'  ').split(/\r?\n/),bars=[],lyr=[],seq=[];
+  const lines=text.normalize('NFKC').replace(/\t/g,'  ').split(/\r?\n/),bars=[],lyr=[],seq=[];
   const pushChords=cs=>cs.forEach(c=>seq.push(c));
   const flush=()=>{if(!seq.length)return;if(per>=1){seq.forEach(c=>{for(let k=0;k<per;k++)bars.push([c])})}else{for(let k=0;k<seq.length;k+=2)bars.push(seq.slice(k,k+2))}seq.length=0};
-  const isBarLine=t=>t.includes('|')&&t.split('|').map(x=>x.trim()).filter(Boolean).every(seg=>seg.split(/\s+/).every(x=>isChordTok(x)||x==='%'||x==='-'));
-  const isChordLine=t=>{const tk=t.trim().split(/\s+/).filter(Boolean);return tk.length>0&&tk.every(isChordTok)};
-  for(let n=0;n<lines.length;n++){const raw=lines[n],t=raw.trim();if(!t)continue;
-    if(isBarLine(t)){flush();t.split('|').map(x=>x.trim()).filter(Boolean).forEach(seg=>{const tk=seg.split(/\s+/);if(tk[0]==='%'&&bars.length)bars.push([...bars[bars.length-1]]);else bars.push(tk.filter(isChordTok))});continue}
-    if(isChordLine(raw)){const pos=[];raw.replace(/\S+/g,(m,i)=>{pos.push([i,m]);return m});const nx=lines[n+1];
-      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isBarLine(nx.trim())&&!/\[[^\]]+\]/.test(nx)){let L=nx;pos.slice().reverse().forEach(([col,c])=>{const i=colIdx(L,col);if(i>=L.length)L=L.padEnd(i,' ');L=L.slice(0,i)+'['+c+']'+L.slice(i)});lyr.push(L.replace(/\s+$/,''));n++}
+  const isBarLine=t=>t.includes('|')&&t.split('|').map(x=>x.trim()).filter(Boolean).length>0&&t.split('|').map(x=>x.trim()).filter(Boolean).every(seg=>seg.split(/\s+/).every(x=>isChordTok(x)||isSkipTok(x)));
+  const isChordLine=t=>{const tk=t.trim().split(/\s+/).filter(Boolean);return tk.some(isChordTok)&&tk.every(x=>isChordTok(x)||isSkipTok(x))};
+  for(let n=0;n<lines.length;n++){let raw=lines[n],t=raw.trim();if(!t||isJianpu(t))continue;
+    if(/^capo\b/i.test(t)){lyr.push(t);continue}
+    const lb=t.match(LABEL_RE);if(lb&&!isChordTok(lb[1].replace(/[:\[\]【】]/g,''))){const rest=t.slice(lb[0].length);lyr.push(lb[1].replace(/[:：]$/,''));if(!rest.trim())continue;raw=rest;t=rest.trim()}
+    if(isBarLine(t)){flush();const rep=+((t.match(/[x×*]\s*(\d+)\s*\)?\s*$/i)||[])[1]||1),mine=[];t.split('|').map(x=>x.trim()).filter(Boolean).forEach(seg=>{const tk=seg.split(/\s+/);if(tk[0]==='%'){const pv=mine.length?mine[mine.length-1]:bars[bars.length-1];if(pv)mine.push([...pv])}else{const c=tk.filter(isChordTok);if(c.length)mine.push(c)}});
+      for(let k=0;k<Math.min(rep,8);k++)mine.forEach(b=>bars.push([...b]));lyr.push('| '+mine.map(b=>b.join(' ')).join(' | ')+' |'+(rep>1?'　×'+rep:''));continue}
+    if(isChordLine(raw)){const pos=[];raw.replace(/\S+/g,(m,i)=>{if(isChordTok(m))pos.push([i,m]);return m});const nx=lines[n+1];
+      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isBarLine(nx.trim())&&!isJianpu(nx.trim())&&!LABEL_RE.test(nx.trim())&&!/\[[^\]]+\]/.test(nx)){let L=nx;pos.slice().reverse().forEach(([col,c])=>{const i=colIdx(L,col);if(i>=L.length)L=L.padEnd(i,' ');L=L.slice(0,i)+'['+c+']'+L.slice(i)});lyr.push(L.replace(/\s+$/,''));n++}
       else lyr.push(pos.map(p=>'['+p[1]+']').join(' '));
       pushChords(pos.map(p=>p[1]));continue}
-    const inl=[...t.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim());
-    if(inl.length){lyr.push(t);pushChords(inl.filter(isChordTok));continue}
+    const inl=[...t.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim()).filter(isChordTok);
+    if(inl.length){lyr.push(t);pushChords(inl);continue}
     lyr.push(t)}
   flush();
-  const unknown=[...new Set(bars.flat().filter(c=>!resolveChord(c)))];
-  return {bars,lyr,unknown}}
+  const uq=[...new Set(bars.flat())],unknown=uq.filter(c=>!resolveChord(c)),approx=uq.filter(c=>resolveChord(c)&&resolveChord(c)!==c&&ALIAS[c]!==resolveChord(c)).map(c=>c+' → '+resolveChord(c));
+  return {bars,lyr,unknown,approx}}
 function songEditor(id){
   if(songCtl)songCtl.stop();const ed=MYS.find(x=>x.id===id);
   $('#songPanel').innerHTML=`<h3>${ed?'編輯':'加入'}自己的歌</h3>
@@ -121,7 +131,7 @@ function songEditor(id){
    <div class="ctrl"><button type="button" id="edPrev">預覽</button><button class="pri" type="button" id="edSave">儲存</button><button type="button" id="edCancel">取消</button></div>
    <div id="edOut" style="margin-top:14px"></div>`;
   const read=()=>{const beats=+$('#edBeats').value,per=+$('#edPer').value;return Object.assign({beats,per},parseSheet($('#edTx').value,beats,per))};
-  const prev=()=>{const r=read();$('#edOut').innerHTML=r.bars.length?`<p class="hint" style="margin:0 0 6px">整理出 ${r.bars.length} 小節、${r.lyr.length} 行歌詞。</p>${r.unknown.length?`<p class="hint" style="color:var(--bad)">還沒有指法的和弦：${esc(r.unknown.join('、'))}（伴奏會略過）</p>`:''}<div class="bgrid">${r.bars.map(b=>`<div>${b.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`).join('')}</div>`:'<p class="hint" style="color:var(--bad)">沒有找到和弦。和弦要用英文寫，例如 C、Am、G7、F#m。</p>';return r};
+  const prev=()=>{const r=read();$('#edOut').innerHTML=r.bars.length?`<p class="hint" style="margin:0 0 6px">整理出 ${r.bars.length} 小節、${r.lyr.length} 行歌詞。</p>${r.unknown.length?`<p class="hint" style="color:var(--bad)">還沒有指法的和弦：${esc(r.unknown.join('、'))}（伴奏會略過）</p>`:''}${r.approx.length?`<p class="hint">以下和弦用相近的和弦伴奏和顯示：${esc(r.approx.join('、'))}</p>`:''}<div class="bgrid">${r.bars.map(b=>`<div>${b.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`).join('')}</div>`:'<p class="hint" style="color:var(--bad)">沒有找到和弦。和弦要用英文寫，例如 C、Am、G7、F#m。</p>';return r};
   $('#edPrev').addEventListener('click',prev);
   $('#edCancel').addEventListener('click',renderSongs);
   $('#edSave').addEventListener('click',()=>{const r=prev();if(!r.bars.length)return;const t=$('#edT').value.trim()||'我的歌';

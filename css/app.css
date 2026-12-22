@@ -335,3 +335,4 @@ html[data-lvl=basic] .adv-only{display:none!important}
 .lvl button{min-height:38px;border:0;background:transparent;color:#cfc6bd;font-weight:700;font-size:14px;padding:0}
 .lvl button.on{background:var(--acc);color:var(--accink)}
 @media(max-width:900px){.lvl{margin:0 8px 0 0;flex:none;display:flex}.lvl button{min-height:32px;padding:0 10px}}
+.cpo{display:inline-block;color:light-dark(#c4501a,var(--acc));font-size:15px;margin-right:1.1em;padding-top:1.35em}
