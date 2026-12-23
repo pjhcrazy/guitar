@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -62,6 +62,7 @@
 <section class="view" id="v-practice">
   <div class="vh"><div><h1>今日練習</h1><p>按一次開始，照順序帶你練完。每段自動計時，時間到會響一聲。雙手不用離開吉他：空白鍵暫停、→ 下一段，藍牙翻頁踏板也能用。</p></div></div>
   <div class="segs" id="segBar"></div>
+  <div class="rmtbar" id="remoteBar" role="status" hidden></div>
   <div class="sess"><div class="card" id="sessSide"></div><div class="segbody" id="sessBody"></div></div>
 </section>
 
@@ -150,6 +151,7 @@
     <div class="card"><h3>最近 7 天（分鐘）</h3><div class="bars" id="bars"></div></div>
     <div class="card"><h3>建議加強</h3><div class="sug" id="sugProg"></div></div>
     <div class="card"><h3>每組和弦的進步</h3><div class="ph" id="pairHist"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>換和弦熟練度</h3><div id="cardTable"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>錄音回放</h3>
       <p class="hint" style="margin-top:0">每週錄一次同一首曲子，一個月後放在一起聽，最能聽出進步。錄音只存在這個瀏覽器裡，不會上傳。</p>
       <div class="ctrl"><input id="recLabel" placeholder="這段錄音的名字（可不填）" style="flex:1;min-width:200px;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--paper);color:var(--ink)"><button class="pri" id="recBtn" type="button">開始錄音</button></div>
@@ -211,18 +213,19 @@
   <div class="ctrl" style="margin-top:12px"><button class="pri" type="button" data-closekey="1">知道了</button></div></div></div>
 
 <script src="js/vendor/three.min.js?v=r128"></script>
-<script src="js/data.js?v=15"></script>
-<script src="js/core.js?v=15"></script>
-<script src="js/guitar3d.js?v=15"></script>
-<script src="js/metro.js?v=15"></script>
-<script src="js/tools.js?v=15"></script>
-<script src="js/songs.js?v=15"></script>
-<script src="js/practice.js?v=15"></script>
-<script src="js/progress.js?v=15"></script>
-<script src="js/check.js?v=15"></script>
-<script src="js/rhythm.js?v=15"></script>
-<script src="js/advanced.js?v=15"></script>
-<script src="js/skills.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/data.js?v=16"></script>
+<script src="js/core.js?v=16"></script>
+<script src="js/guitar3d.js?v=16"></script>
+<script src="js/metro.js?v=16"></script>
+<script src="js/tools.js?v=16"></script>
+<script src="js/songs.js?v=16"></script>
+<script src="js/practice.js?v=16"></script>
+<script src="js/progress.js?v=16"></script>
+<script src="js/check.js?v=16"></script>
+<script src="js/rhythm.js?v=16"></script>
+<script src="js/advanced.js?v=16"></script>
+<script src="js/skills.js?v=16"></script>
+<script src="js/coach.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

@@ -17,13 +17,14 @@ Audio1.reg('song',stopSongAll);
 function mountSong(box,id,o={}){
   if(songCtl)songCtl.stop();
   const s=allSongs().find(x=>x.id===id)||SONGS[0],mine=String(s.id).startsWith('my-'),isTab=s.type==='tab',nb=isTab?s.notes.length:s.bars.length,stage='sg-stage-'+Math.random().toString(36).slice(2,6);
-  const st={speed:1,loop:null,pickA:null,prog:false,use3d:false,bpmNow:s.bpm};
+  const tier=tgtTier(s);
+  const st={speed:tier?tier.sp:1,acc:tier?tier.acc:'full',loop:null,pickA:null,prog:false,use3d:false,bpmNow:s.bpm};
   const grid=isTab?s.notes.map((_,i)=>`<div data-bar="${i}">${i+1}</div>`).join(''):s.bars.map((b,i)=>`<div data-bar="${i}">${b.map(c=>`<span>${esc(c.replace(' 簡易',''))}</span>`).join('')}</div>`).join('');
   box.innerHTML=`${o.compact?`<h3>${esc(s.t)}</h3>`:`<h3>${esc(s.t)}</h3><div class="src">${esc(s.en)}　·　${esc(s.src)}</div>`}
    ${mine&&!o.compact?`<div class="ctrl" style="margin-bottom:10px"><button type="button" data-myedit="${esc(s.id)}">編輯</button><button type="button" data-mydel="${esc(s.id)}">刪除</button></div>`:''}
    <div class="chips"><span>${s.lesson?`學完第 ${s.lesson} 課`:'自己加的歌'}</span><span>${isTab?'單音旋律（六線譜）':'和弦伴奏'}</span><span>${s.beats===6?'6/8':s.beats+'/4'} 拍</span><span data-sp="bpmchip">建議 ${s.bpm} BPM</span></div>
    ${isTab?'':`<div class="minich">${songChords(s).filter(resolveChord).map(c=>`<button type="button" data-c3="${esc(resolveChord(c))}" title="在 3D 吉他上看">${chordSVG(resolveChord(c))}<b>${esc(c)}</b></button>`).join('')}</div>${songChords(s).filter(c=>!resolveChord(c)).length?`<p class="hint" style="color:var(--bad)">還沒有指法的和弦：${esc(songChords(s).filter(c=>!resolveChord(c)).join('、'))}（伴奏會先略過這些小節）</p>`:''}`}
-   ${o.compact?'':`<div class="tip">${s.tip}</div>`}
+   ${o.compact?(tier?`<p class="hint" style="margin:0 0 8px">目標歌，目前這一關：${esc(tier.t)}</p>`:''):`<div class="tgtwrap">${tgtBlock(s)}</div><div class="tip">${s.tip}</div>`}
    <p class="hint" style="margin:0 0 6px">點兩個小節設定 A-B 循環，只練卡住的地方。</p>
    <div class="bgrid" data-sp="grid">${grid}</div>
    <div class="substage" id="${stage}" hidden style="margin-bottom:14px"></div>
@@ -33,7 +34,9 @@ function mountSong(box,id,o={}){
     ${isTab?'':'<label><input type="checkbox" data-sp="3d"> 3D 吉他同步顯示和弦</label>'}
     <button type="button" data-sp="clear" hidden>清除循環</button></div>
    <div class="ctrl"><button class="pri" type="button" data-sp="play">播放${isTab?'示範':'伴奏'}</button>
-    <select data-sp="speed" aria-label="起始速度">${[[.5,'50% 慢速'],[.75,'75%'],[1,'100% 原速']].map(v=>`<option value="${v[0]}" ${v[0]===1?'selected':''}>${v[1]}</option>`).join('')}</select></div>
+    <select data-sp="speed" aria-label="起始速度">${[[.5,'50% 慢速'],[.6,'60%'],[.75,'75%'],[.8,'80%'],[1,'100% 原速']].map(v=>`<option value="${v[0]}" ${v[0]===st.speed?'selected':''}>${v[1]}</option>`).join('')}</select>
+    ${isTab?'':`<select data-sp="acc" aria-label="網站幫你彈多少">${[['full','網站：全部伴奏'],['bass','網站：只彈低音'],['click','網站：只給拍子']].map(v=>`<option value="${v[0]}" ${v[0]===st.acc?'selected':''}>${v[1]}</option>`).join('')}</select>`}</div>
+   ${isTab?'':'<p class="hint" style="margin:6px 0 0">越熟練，就讓網站彈越少：全部伴奏 → 只彈低音 → 只給拍子，最後整首由你自己彈。</p>'}
    ${o.compact?'':mine?'<p class="hint">自己加的歌只存在這個瀏覽器，請只用於個人練習。</p>':'<p class="hint">公有領域作品，中文曲名為通用譯名。</p>'}`;
   const q=k=>box.querySelector(`[data-sp="${k}"]`),cells=()=>box.querySelectorAll('[data-bar]');
   const paintLoop=()=>{cells().forEach(c=>{const i=+c.dataset.bar;c.classList.toggle('lp',!!st.loop&&i>=st.loop.a&&i<=st.loop.b);c.removeAttribute('data-ab');
@@ -43,13 +46,17 @@ function mountSong(box,id,o={}){
   q('clear').addEventListener('click',()=>{st.loop=null;st.pickA=null;paintLoop()});
   q('prog').addEventListener('change',e=>st.prog=e.target.checked);
   q('speed').addEventListener('change',e=>st.speed=+e.target.value);
+  if(q('acc'))q('acc').addEventListener('change',e=>{st.acc=e.target.value;SP.acc=st.acc});
   if(q('3d'))q('3d').addEventListener('change',e=>{st.use3d=e.target.checked;const h=document.getElementById(stage);h.hidden=!st.use3d;if(st.use3d)use3D(stage,'close',resolveChord(s.bars.flat().find(resolveChord))||'G');else if(G3.ok&&G3.host()===stage)G3.stop()});
   q('play').addEventListener('click',()=>SP.on?stop():start());
 
   const barEvents=bi=>{const ev=[];if(isTab){let off=0;s.notes[bi].forEach(([str,f,d])=>{ev.push({off,note:mf(OPEN[6-str]+f)});off+=d})}
     else{const bar=s.bars[bi];for(let k=0;k<s.beats;k++)ev.push({off:k,k,ch:bar[Math.floor(k*bar.length/s.beats)]})}return ev};
   function fire(e,t){if(e.note){SP.srcs.push(pluck(e.note,t,1.6,.45));return}
+    if(st.acc==='click'){click(t,e.k===0,.45);return}
     const rc=resolveChord(e.ch);if(!rc)return;const fr=CH[rc].f,low=fr.findIndex(x=>x>=0);
+    /* 只彈低音：每小節的強拍彈和弦最低的那個音，其餘交給你 */
+    if(st.acc==='bass'){if(e.k===0||(s.beats===4&&e.k===2)||(s.beats===6&&e.k===3))SP.srcs.push(pluck(mf(OPEN[low]+Math.max(0,fr[low])),t,1.8,.45));return}
     if(s.style==='arp'){const si=[low,3,4,5,4,3][e.k];SP.srcs.push(pluck(mf(OPEN[si]+Math.max(0,fr[si])),t,2.4,.4));return}
     if(s.style==='waltz'&&e.k===0){SP.srcs.push(pluck(mf(OPEN[low]+fr[low]),t,2,.4));return}
     const bt=60/st.bpmNow;if(s.style==='mute'){strumMuted(fr,t,.22);strumMuted(fr,t+bt/2,.18);return}
@@ -62,7 +69,7 @@ function mountSong(box,id,o={}){
       SP.marks.push({t:barT,bar,bpm:st.bpmNow});barT+=s.beats*bt;bar++;
       if(bar>last){if(st.loop||st.prog){bar=first;if(st.prog)st.bpmNow=Math.min(s.bpm,st.bpmNow+5)}else{endAt=barT}}}
     if(SP.srcs.length>80)SP.srcs.splice(0,SP.srcs.length-80);
-    if(endAt&&c.currentTime>endAt+.3)stop()}
+    if(endAt&&c.currentTime>endAt+.3)stop(true)}
   function hl(){if(!SP.on)return;const c=ctx();
     while(SP.marks.length&&SP.marks[0].t<=c.currentTime){const m=SP.marks.shift();
       if(m.bar!==undefined){cells().forEach(x=>x.classList.toggle('on',+x.dataset.bar===m.bar));q('bpmchip').textContent=`現在 ${Math.round(m.bpm)} BPM`}
@@ -70,8 +77,8 @@ function mountSong(box,id,o={}){
     requestAnimationFrame(hl)}
   function start(){Audio1.stopAll('song');const c=ctx();first=st.loop?st.loop.a:0;last=st.loop?st.loop.b:nb-1;bar=first;endAt=0;st.bpmNow=s.bpm*st.speed;
     const bt=60/st.bpmNow,t0=c.currentTime+.1;for(let k=0;k<s.beats;k++)click(t0+k*bt,k===0);barT=t0+s.beats*bt;
-    Object.assign(SP,{on:true,marks:[]});SP.timer=setInterval(tick,25);tick();hl();q('play').textContent='停止';Wake.add('song')}
-  function stop(){if(!SP.on)return;SP.on=false;clearInterval(SP.timer);SP.srcs.forEach(x=>{try{x.stop()}catch(e){}});SP.srcs=[];
+    Object.assign(SP,{on:true,marks:[],acc:st.acc});SP.timer=setInterval(tick,25);tick();hl();q('play').textContent='停止';Wake.add('song')}
+  function stop(natural){if(!SP.on)return;SP.on=false;if(natural===true&&!isTab)tgtAsk(box,s,st);clearInterval(SP.timer);SP.srcs.forEach(x=>{try{x.stop()}catch(e){}});SP.srcs=[];
     cells().forEach(x=>x.classList.remove('on'));const b=q('play');if(b)b.textContent='播放'+(isTab?'示範':'伴奏');const ch=q('bpmchip');if(ch)ch.textContent=`建議 ${s.bpm} BPM`;Wake.remove('song')}
   songCtl={stop,toggle:()=>SP.on?stop():start(),isOn:()=>SP.on};
   return songCtl;

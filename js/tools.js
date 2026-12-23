@@ -78,6 +78,7 @@ function mountChangeAlong(box,o={}){
     <label><input type="checkbox" data-ca="3d"> 顯示 3D 手指位置（提前一拍換好）</label>
     <label><input type="checkbox" data-ca="mic"> 用麥克風判斷有沒有換對（自動計分）</label>
     <div class="ctrl"><button class="pri" type="button" data-ca="go">開始</button></div></div></div>
+   <div class="ca-rate" data-ca="rate" hidden></div>
    <div class="ca-res" data-ca="res" hidden></div>
    <div class="substage" id="${stage}" hidden></div>`;
   const q=k=>box.querySelector(`[data-ca="${k}"]`);
@@ -104,10 +105,17 @@ function mountChangeAlong(box,o={}){
         if(inb===st.every-1){show(i,true);if(st.use3d&&G3.ok)G3.setChord(st.seq[(i+1)%st.seq.length])}
         q('dots').innerHTML=dotsHTML(st.every,inb);q('stat').textContent=`已換 ${i} 次 · ${st.bpm} BPM`},
       onStop:()=>{q('go').textContent='開始';q('dots').innerHTML=dotsHTML(st.every,-1);
-        if(st.changes>=4){const k=label(st.seq);(CAH[k]=CAH[k]||[]).push({d:today(),bpm:st.bpm,every:st.every,n:st.changes,mic:st.mic,streak:st.best});CAH[k]=CAH[k].slice(-30);store.set('gq-cah',CAH);q('stat').textContent=`完成 ${st.changes} 次轉換（${st.bpm} BPM，每 ${st.every} 拍）`+(st.mic?`，連續換對最多 ${st.best} 次`:'');if(window.renderProgress)renderProgress();if(window.autoEval)autoEval()}}});
+        if(st.changes>=4){const k=label(st.seq);(CAH[k]=CAH[k]||[]).push({d:today(),bpm:st.bpm,every:st.every,n:st.changes,mic:st.mic,streak:st.best});CAH[k]=CAH[k].slice(-30);store.set('gq-cah',CAH);
+          /* 換和弦單字卡：有麥克風就自動評分，沒有就請你自己按一下 */
+          if(!coachCA(st)){const ps=seqPairs(st.seq);if(ps.length){const R=q('rate');R.hidden=false;R.dataset.k=ps.join(',');R.innerHTML=`<span>剛剛 <b>${esc(ps.map(pkName).join('、'))}</b> 換起來：</span><span class="ctrl"><button type="button" data-rate="2">很順</button><button type="button" data-rate="1">普通</button><button type="button" data-rate="0">卡卡</button></span>`}}
+          q('stat').textContent=`完成 ${st.changes} 次轉換（${st.bpm} BPM，每 ${st.every} 拍）`+(st.mic?`，連續換對最多 ${st.best} 次`:'');if(window.renderProgress)renderProgress();if(window.autoEval)autoEval()}}});
     q('go').textContent='停止'}
   q('go').addEventListener('click',()=>Metro.on&&Metro.owner===id?stop():start());
-  return {toggle:()=>Metro.on&&Metro.owner===id?stop():start(),stop,id,isOn:()=>Metro.on&&Metro.owner===id};
+  q('rate').addEventListener('click',e=>{const b=e.target.closest('[data-rate]');if(!b)return;const R=q('rate'),v=+b.dataset.rate;R.dataset.k.split(',').forEach(k=>cardGrade(k,v,'self'));R.hidden=true;toast(['記下來了，這組明天再練','記下來了','很好，這組會隔久一點再複習'][v])});
+  /* 今日練習換下一組時用：換和弦組合，原本在跑就接著跑 */
+  const setSeq=seq=>{const run=Metro.on&&Metro.owner===id;if(run)stop();st.seq=seq;if(!opts.some(p=>label(p)===label(seq))){opts.unshift(seq);const o=document.createElement('option');o.textContent=label(seq);q('seq').prepend(o)}
+    [...q('seq').options].forEach((o,i)=>{o.value=i;o.selected=o.textContent===label(seq)});show(0);if(st.use3d&&G3.ok)G3.setChord(seq[0]);if(run)setTimeout(start,150)};
+  return {toggle:()=>Metro.on&&Metro.owner===id?stop():start(),stop,id,setSeq,isOn:()=>Metro.on&&Metro.owner===id};
 }
 
 /* ---------- 刷法練習器 ---------- */
@@ -152,7 +160,7 @@ function initTest(){
   $('#trStart').addEventListener('click',()=>{if(trOn)return;Audio1.stopAll();trOn=true;trN=0;trLeft=60;$('#trHit').disabled=false;$('#trCount').innerHTML='0<small>次轉換</small>';$('#trStart').disabled=true;
     trT=setInterval(()=>{trLeft--;$('#trTime').innerHTML=trLeft+'<small>秒</small>';
       if(trLeft<=0){clearInterval(trT);trOn=false;$('#trHit').disabled=true;$('#trStart').disabled=false;const k=pair().join(' ↔ ');
-        if(!(trBest[k]>=trN))trBest[k]=trN;store.set('gq-tr',trBest);(TRH[k]=TRH[k]||[]).push({d:today(),n:trN});TRH[k]=TRH[k].slice(-30);store.set('gq-trh',TRH);addMin(1);
+        if(!(trBest[k]>=trN))trBest[k]=trN;store.set('gq-tr',trBest);(TRH[k]=TRH[k]||[]).push({d:today(),n:trN});TRH[k]=TRH[k].slice(-30);store.set('gq-trh',TRH);addMin(1);coachTR(pair()[0],pair()[1],trN);
         $('#trTime').innerHTML='60<small>秒 · 這次 '+trN+' 次</small>';click(ctx().currentTime,true);if(window.renderProgress)renderProgress()}},1000)});
   window.rerenderTestPair=rp;
 }

@@ -155,7 +155,7 @@ function initPrefs(){renderPrefs();
   $('#pwaBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#pwaBtn').hidden=true});
   $('#keyBtn').addEventListener('click',()=>$('#keyHelp').classList.add('on'));
   let arm=false;$('#resetAll').addEventListener('click',()=>{if(!arm){arm=true;$('#resetAll').textContent='再按一次，清除所有紀錄與課程進度';setTimeout(()=>{arm=false;$('#resetAll').textContent='清除所有紀錄'},4000);return}
-    ['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-lstart'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()});
+    ['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-lstart','gq-cards','gq-target'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()});
   initBackup();
 }
 

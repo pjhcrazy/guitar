@@ -1,6 +1,6 @@
 /* 弦起 service worker：第一次上線開啟後，之後離線也能用 */
-const V='xianqi-v15';
-const SHELL=['./','index.html','css/app.css','js/data.js','js/core.js','js/guitar3d.js','js/metro.js','js/tools.js','js/songs.js','js/practice.js','js/progress.js','js/check.js','js/rhythm.js','js/advanced.js','js/skills.js','js/app.js','js/vendor/three.min.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const V='xianqi-v16';
+const SHELL=['./','index.html','css/app.css','js/data.js','js/core.js','js/guitar3d.js','js/metro.js','js/tools.js','js/songs.js','js/practice.js','js/progress.js','js/check.js','js/rhythm.js','js/advanced.js','js/skills.js','js/coach.js','js/app.js','js/vendor/three.min.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;

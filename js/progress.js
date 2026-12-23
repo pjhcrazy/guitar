@@ -31,7 +31,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(
   else if(s.act==='test'){location.hash='tools';setTimeout(()=>$('#testCard').scrollIntoView(),50)}
   else if(s.act==='rhy'){location.hash='tools';setTimeout(()=>$('#rhyCard').scrollIntoView(),50)}else location.hash=s.act});
 
-function renderProgress(){
+function renderProgress(){if(window.renderCards)renderCards();
   $('#sugProg').innerHTML=sugHTML();if($('#sugHome'))$('#sugHome').innerHTML=sugHTML();
   const rows=[...Object.entries(TRH).map(([k,a])=>[k+'（一分鐘）',a.map(x=>x.n),30]),...Object.entries(CAH).map(([k,a])=>[k+'（跟拍）',a.map(x=>x.bpm),Math.max(...a.map(x=>x.bpm))]),...(RHY.length?[['節奏誤差（毫秒）',RHY.map(x=>x.mean),150]]:[])];
   $('#pairHist').innerHTML=rows.length?rows.map(([k,v,mx])=>{const m=Math.max(mx,...v);return `<div><span>${esc(k)}</span><span class="sp">${v.slice(-14).map(x=>`<i style="height:${x/m*100}%" title="${x}"></i>`).join('')}</span><b>${v[v.length-1]}</b></div>`}).join(''):'<p class="hint">做過一分鐘自我測驗或跟拍換和弦之後，這裡會畫出每組和弦的進步。一分鐘測驗顯示次數，跟拍顯示 BPM。</p>';
@@ -62,7 +62,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rdel
   delArm=null;await RecDB.del(id);renderRecs()});
 
 /* ---------- 備份與匯入 ---------- */
-const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned','gq-skill','gq-ear','gq-tour'];
+const BK=['gq-done2','gq-log','gq-tr','gq-trh','gq-cah','gq-pref','gq-lstart','gq-mysongs','gq-rhy','gq-ckpass','gq-tuned','gq-skill','gq-ear','gq-tour','gq-cards','gq-target'];
 function backupText(){const o={app:'xianqi',v:3,date:today()};BK.forEach(k=>o[k]=store.get(k,null));return JSON.stringify(o)}
 function markBk(){store.set('gq-lastbk',Date.now());bkState()}
 function hasData(){return (store.get('gq-done2',[])||[]).length>0||Object.keys(store.get('gq-log',{})||{}).length>0||(store.get('gq-mysongs',[])||[]).length>0}
